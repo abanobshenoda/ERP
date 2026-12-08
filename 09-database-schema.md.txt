@@ -1,0 +1,348 @@
+# مخطط قاعدة البيانات — BME ERP
+
+> مرجع فني للجداول اللي بيتبني عليها النظام. ده **مخطط داخلي** للنظام، مش شهادة امتثال لأي جهة رقابية، والمراجعة النهائية لأي متطلب تنظيمي تفضل على مسؤول الجودة والالتزام.
+
+## 1. نظرة عامة
+
+- قاعدة البيانات: **PostgreSQL**، والوصول ليها من التطبيق عن طريق **Prisma ORM**.
+- عدد الجداول (Models): **209** جدول، وعدد الـEnums: **66**.
+- ملف المخطط الفعلي: `schema.prisma` — كل جدول فيه مكتوب بـcamelCase ومربوط بـ`@@map` لاسم snake_case في قاعدة البيانات.
+- فيه 3 عناصر في خريطة الوحدات بتتنفذ كـ**Views** مش جداول: `search_documents` (بحث نصي موحّد)، `sales_daily_snapshots` (ملخص مبيعات يومي)، `analytics_daily` (ملخص تحليلي يومي). دي بتتبني فوق الجداول اللي تحت ومش بتتكتب فيها البيانات مباشرة.
+
+## 2. القواعد العامة (Conventions)
+
+| القاعدة | التفاصيل |
+| --- | --- |
+| المعرفات (IDs) | كل جدول مفتاحه `id` نصي من نوع **cuid** — مينفعش يتخمّن ومستقر لو اتنقل بين الأنظمة. |
+| الحذف المنطقي (Soft delete) | `deleted_at` موجود في الجداول اللي ليها تاريخ محتاج يفضل (العملاء، الأصناف، الموردين، الموظفين، المستخدمين). الحذف بيتم بملء التاريخ، والاستعلامات بتستثني غير المحذوف. الجداول اللي بتسجل حركة (حركات المخزون، القيود، المدفوعات) **مبتتحذفش** أصلاً. |
+| حقول التتبع (Audit) | `created_at` في كل الجداول تقريباً، و`updated_at` في الجداول اللي بتتعدّل، و`created_by_id` / `approved_by_id` في المستندات. وفوق ده جدولين مركزيين: `activity_logs` و`audit_logs`. |
+| ربط الفرع (Branch scoping) | `branch_id` موجود في الجداول اللي بياناتها بتختلف من فرع لفرع (العملاء، الأصناف المخزنية، المخازن، الفواتير، الموظفين، التذاكر). الجداول المرجعية العامة (العملات، الضرائب، الأدوار) من غير فرع. |
+| الفلوس | كل مبلغ `Decimal(18, 4)` — مفيش `Float` في أي مبلغ أو سعر أو تكلفة، لتجنب فروق التقريب في الحسابات. |
+| التواريخ | التواريخ اللي من غير وقت (`@db.Date`) للتواريخ اللي معناها يوم بعينه: تاريخ فاتورة، تاريخ انتهاء صلاحية، تاريخ سريان. أما اللي معناها لحظة (`DateTime`) فبتتسجل بالتوقيت مع المنطقة الزمنية. |
+| الحذف المرتبط (onDelete) | التفاصيل بتتمسح مع رأس المستند (`Cascade`)، والمراجع الأساسية زي المورد أو الحساب بتمنع الحذف (`Restrict`)، والروابط الاختيارية بتتفضى (`SetNull`). |
+| الفهارس (Indexes) | كل مفتاح أجنبي عليه `@@index`، وكل حقل بيتفلتر بيه أو بيتجمّع عليه (الحالة، النوع، التاريخ، الكود) عليه فهرس. القيود المنطقية بـ`@@unique` (زي: صنف + قائمة سعر + حد الكمية). |
+| الحالات والأنواع | مكتوبة كـ**Enums** في قاعدة البيانات نفسها، مش نصوص حرة، عشان القيم تبقى محدودة ومفيش "مفتوح" و"Open" و"open" في نفس الجدول. |
+
+## 3. الجداول حسب المجموعة
+
+العمود "الحقول المفتاحية" بيعرض المفاتيح الأجنبية وأهم الحقول اللي بتحدد هوية السطر أو حالته (القائمة مش حصر لكل الحقول).
+
+### 3.1 النظام الأساسي — Core System (23 جدول)
+
+أساس النظام: المستخدمين والصلاحيات والفروع والإدارات والإعدادات العامة والأكواد التلقائية والسنوات المالية. أي جدول في النظام بيعتمد على الجداول دي.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `users` | `User` | حساب المستخدم اللي بيدخل النظام؛ بياناته الأساسية وحالته وفرعه | `email`, `mobile`, `status` | ← UserSession (متعدد)، ← PasswordResetToken (متعدد)، ← LoginAttempt (متعدد)، ← UserRole (متعدد)، ← UserBranch (متعدد)، ← Notification (متعدد)، ← TaskComment (متعدد)، ← TaskWatcher (متعدد)، ← ProjectMember (متعدد)، ← CalendarAttendee (متعدد)، ← ApprovalAction (متعدد)، ← DocumentVersion (متعدد)، ← Ticket (متعدد) |
+| `user_sessions` | `UserSession` | جلسات الدخول الفعّالة لكل مستخدم (توكن، وقت انتهاء، جهاز) | `userId` | → User |
+| `password_reset_tokens` | `PasswordResetToken` | توكنات إعادة تعيين كلمة المرور وصلاحيتها | `userId` | → User |
+| `login_attempts` | `LoginAttempt` | سجل محاولات الدخول الناجحة والفاشلة لأغراض الأمان | `userId` | → User |
+| `roles` | `Role` | الأدوار الوظيفية (مدير، محاسب، مندوب، مسؤول مخزن...) | `code` | ← RolePermission (متعدد)، ← UserRole (متعدد) |
+| `permissions` | `Permission` | صلاحية مفردة على شاشة أو عملية داخل النظام | `code` | ← RolePermission (متعدد) |
+| `role_permissions` | `RolePermission` | ربط الدور بالصلاحيات؛ أي دور يملك أي صلاحية | `permissionId`, `roleId` | → Role، → Permission |
+| `user_roles` | `UserRole` | إسناد الأدوار للمستخدمين، وفرع الدور إن كان مقيّداً | `userId`, `roleId` | → User، → Role |
+| `branches` | `Branch` | الفروع (مقر، مخزن، فرع بيع) وأساس ربط البيانات بالفرع | `code` | ← Department (متعدد)، ← CostCenter (متعدد)، ← UserBranch (متعدد) |
+| `user_branches` | `UserBranch` | الفروع المسموح للمستخدم بالعمل عليها | `branchId`, `userId` | → User، → Branch |
+| `departments` | `Department` | الهيكل الإداري: الإدارات والأقسام بشكل هرمي | `branchId`, `parentId`, `code` | → Branch، → Department، ← Department (متعدد)، ← Position (متعدد) |
+| `positions` | `Position` | المسميات الوظيفية داخل الإدارات | `departmentId`, `code` | → Department |
+| `cost_centers` | `CostCenter` | مراكز التكلفة المستخدمة في القيود والمصروفات | `branchId`, `code` | → Branch |
+| `notification_templates` | `NotificationTemplate` | قوالب التنبيهات (نص، قناة، متغيرات) لكل حدث | `code` | ← Notification (متعدد) |
+| `notifications` | `Notification` | التنبيهات المُرسلة للمستخدمين وحالة قراءتها | `userId`, `templateId`, `entityType` | → User، → NotificationTemplate |
+| `notification_preferences` | `NotificationPreference` | تفضيلات كل مستخدم: أي تنبيه يوصله وعلى أي قناة | `eventCode` | — |
+| `activity_logs` | `ActivityLog` | سجل النشاط العام: مين عمل إيه وامتى على أي كيان | `entityType` | — |
+| `audit_logs` | `AuditLog` | سجل تدقيق تفصيلي للتغييرات (قبل/بعد) على البيانات الحساسة | — | — |
+| `settings` | `Setting` | إعدادات النظام على شكل مفتاح/قيمة، عامة أو خاصة بفرع | `key` | — |
+| `number_sequences` | `NumberSequence` | قواعد توليد أكواد المستندات (PO-2027-0001 وغيرها) | `code` | — |
+| `currencies` | `Currency` | العملات وأسعار الصرف مقابل العملة الأساسية | `code` | — |
+| `tax_rates` | `TaxRate` | نسب الضرائب (ض.ق.م وغيرها) مع تاريخ السريان | — | — |
+| `fiscal_years` | `FiscalYear` | السنوات المالية وحالتها (مفتوحة/مقفولة) | `code`, `startDate`, `endDate` | ← FiscalPeriod (متعدد) |
+
+### 3.2 الإدارة والعمل اليومي — Management (24 جدول)
+
+التشغيل الإداري اليومي: المهام والمشاريع والتقويم والتذكيرات ومسارات الموافقة وأرشيف المستندات وأهداف البيع.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `dashboard_widgets` | `DashboardWidget` | تعريف ودجات لوحة المعلومات ومصدر بيانات كل ودجت | `code`, `type` | ← UserDashboardLayout (متعدد) |
+| `user_dashboard_layout` | `UserDashboardLayout` | ترتيب ومساحة كل ودجت على لوحة كل مستخدم | `widgetId` | → DashboardWidget |
+| `tasks` | `Task` | المهام: تكليف، مسؤول، أولوية، موعد، حالة | `status`, `dueDate`, `entityType` | ← TaskComment (متعدد)، ← TaskAttachment (متعدد)، ← TaskWatcher (متعدد) |
+| `task_comments` | `TaskComment` | تعليقات المهام | `userId`, `taskId` | → Task، → User |
+| `task_attachments` | `TaskAttachment` | مرفقات المهام | `taskId`, `mimeType` | → Task |
+| `task_watchers` | `TaskWatcher` | متابعو المهمة اللي بيوصلهم تحديثاتها | `userId`, `taskId` | → Task، → User |
+| `projects` | `Project` | المشاريع الكبيرة اللي بتجمّع مهام ومراحل | `code`, `status`, `startDate`, `endDate` | ← ProjectMember (متعدد)، ← ProjectMilestone (متعدد)، ← ProjectTask (متعدد) |
+| `project_members` | `ProjectMember` | أعضاء المشروع وأدوارهم فيه | `userId`, `projectId` | → Project، → User |
+| `project_milestones` | `ProjectMilestone` | مراحل المشروع وتواريخها | `projectId`, `dueDate` | → Project |
+| `project_tasks` | `ProjectTask` | ربط مهام المشروع بمهام النظام العامة | `projectId`, `status`, `dueDate` | → Project |
+| `recurring_rules` | `RecurringRule` | قواعد التكرار للاجتماعات والمهام المتكررة (RRULE) | — | ← CalendarEvent (متعدد) |
+| `calendar_events` | `CalendarEvent` | أحداث التقويم الداخلي: اجتماعات ومواعيد ومهام مجدولة | `ruleId`, `type`, `entityType` | → RecurringRule، ← CalendarAttendee (متعدد) |
+| `calendar_attendees` | `CalendarAttendee` | حضور الأحداث وحالة الدعوة والرد | `eventId`, `userId` | → CalendarEvent، → User |
+| `reminders` | `Reminder` | التذكيرات المستقلة وتوقيتها وقناتها | `entityType` | ← ReminderRecipient (متعدد) |
+| `reminder_recipients` | `ReminderRecipient` | المستلمون للتذكير وحالة إرساله لهم | `reminderId` | → Reminder |
+| `approval_workflows` | `ApprovalWorkflow` | تعريف مسارات الموافقة (على مصروف، أمر شراء، طلب صرف) | `code`, `entityType` | ← ApprovalStep (متعدد)، ← ApprovalRequest (متعدد) |
+| `approval_steps` | `ApprovalStep` | خطوات المسار بالترتيب: مين يوافق في كل خطوة | `workflowId` | → ApprovalWorkflow |
+| `approval_requests` | `ApprovalRequest` | طلب موافقة فعلي مرتبط بمستند ومساره وحالته | `workflowId`, `entityType`, `status`, `amount` | → ApprovalWorkflow، ← ApprovalAction (متعدد) |
+| `approval_actions` | `ApprovalAction` | قرارات الموافقين (موافقة/رفض/إرجاع) مع الوقت والتعليق | `userId`, `requestId` | → ApprovalRequest، → User |
+| `document_folders` | `DocumentFolder` | شجرة مجلدات أرشيف المستندات | `parentId` | → DocumentFolder، ← DocumentFolder (متعدد)، ← Document (متعدد) |
+| `documents` | `Document` | مستند في الأرشيف مع مالكه ونوعه وحالته | `folderId`, `entityType` | → DocumentFolder، ← DocumentVersion (متعدد)، ← DocumentPermission (متعدد) |
+| `document_versions` | `DocumentVersion` | نسخ المستند وتاريخ كل نسخة | `uploadedById`, `documentId`, `mimeType` | → Document، → User |
+| `document_permissions` | `DocumentPermission` | صلاحيات الوصول للمستند لمستخدم أو دور | `documentId` | → Document |
+| `sales_targets` | `SalesTarget` | هدف بيع لفترة معينة (شركة/فرع/فريق) | `periodType`, `targetAmount` | ← TargetLine (متعدد) |
+
+### 3.3 العملاء والمبيعات والتسويق — Commercial (29 جدول)
+
+دورة البيع كاملة: العميل وجهات اتصاله، العملاء المحتملون، الفرص، الزيارات الميدانية، قوائم الأسعار، أوامر البيع، الفواتير، المرتجعات، المندوبين والمناطق، والحملات التسويقية.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `clients` | `Client` | ملف العميل (صيدلية/مستشفى/موزع) وبياناته التجارية والضريبية | `code`, `type`, `status`, `taxNumber` | ← ClientContact (متعدد)، ← ClientAddress (متعدد)، ← ClientDocument (متعدد)، ← ClientCreditLimit (متعدد)، ← SalesOrder (متعدد)، ← SalesInvoice (متعدد)، ← FieldVisit (متعدد)، ← Opportunity (متعدد) |
+| `client_contacts` | `ClientContact` | جهات الاتصال داخل العميل | `clientId` | → Client |
+| `client_addresses` | `ClientAddress` | عناوين العميل وفروعه وعنوان التسليم | `clientId` | → Client |
+| `client_documents` | `ClientDocument` | مستندات العميل (سجل تجاري، بطاقة ضريبية، عقود) | `clientId`, `docType` | → Client |
+| `client_credit_limits` | `ClientCreditLimit` | حد الائتمان للعميل وشروط السداد ومتابعة تجاوزه | `clientId`, `limitAmount` | → Client |
+| `lead_sources` | `LeadSource` | مصادر العملاء المحتملين (معرض، توصية، موقع) | `code` | ← Lead (متعدد) |
+| `leads` | `Lead` | عميل محتمل قبل ما يتحول لعميل فعلي | `sourceId`, `status` | → LeadSource، ← Opportunity (متعدد) |
+| `opportunity_stages` | `OpportunityStage` | مراحل خط البيع (Pipeline) وترتيبها | `code` | ← Opportunity (متعدد) |
+| `opportunities` | `Opportunity` | فرصة بيع مرتبطة بعميل أو عميل محتمل وقيمتها المتوقعة | `leadId`, `stageId`, `clientId`, `amount`, `status` | → Client، → Lead، → OpportunityStage، ← CrmActivity (متعدد) |
+| `crm_activities` | `CrmActivity` | تفاعلات المبيعات: مكالمة، زيارة، عرض سعر، متابعة | `opportunityId`, `type` | → Opportunity |
+| `visit_plans` | `VisitPlan` | خطة الزيارات الشهرية/الأسبوعية للمندوب | `planDate` | ← FieldVisit (متعدد) |
+| `field_visits` | `FieldVisit` | زيارة ميدانية فعلية لمندوب لعميل | `planId`, `clientId`, `status` | → Client، → VisitPlan، ← VisitCheckin (متعدد)، ← VisitPhoto (متعدد) |
+| `visit_checkins` | `VisitCheckin` | تسجيل حضور المندوب بالموقع (GPS) ووقت الدخول والخروج | `visitId` | → FieldVisit |
+| `visit_photos` | `VisitPhoto` | صور الزيارة (رفوف، أمر بيع موقّع، حالة العرض) | `visitId` | → FieldVisit |
+| `price_lists` | `PriceList` | قوائم الأسعار (جملة، صيدليات، مستشفيات) وشروطها | `code`, `clientType` | ← ProductPrice (متعدد) |
+| `sales_orders` | `SalesOrder` | أمر بيع: عميل، أصناف، خصومات، ضريبة، حالة التنفيذ | `clientId`, `orderNumber`, `status`, `orderDate`, `subtotal`, `taxAmount` | → Client، ← SalesOrderItem (متعدد)، ← SalesInvoice (متعدد) |
+| `sales_order_items` | `SalesOrderItem` | أصناف أمر البيع والكميات والأسعار والخصم لكل سطر | `orderId`, `quantity`, `unitPrice`, `lineTotal` | → SalesOrder |
+| `sales_invoices` | `SalesInvoice` | فاتورة بيع صادرة للعميل وقيمتها الضريبية | `orderId`, `clientId`, `invoiceNumber`, `status`, `invoiceDate`, `dueDate`, `subtotal` | → Client، → SalesOrder |
+| `sales_returns` | `SalesReturn` | مرتجع بيع وأسبابه وحالته | `returnNumber`, `status`, `returnDate`, `total` | ← SalesReturnItem (متعدد) |
+| `sales_return_items` | `SalesReturnItem` | أصناف المرتجع والكميات المرتجعة وسعرها | `returnId`, `quantity`, `unitPrice`, `lineTotal` | → SalesReturn |
+| `sales_reps` | `SalesRep` | بيانات المندوب: كوده، هدفه، منطقه، مستخدمه | `code` | ← TerritoryAssignment (متعدد) |
+| `territories` | `Territory` | المناطق الجغرافية أو القطاعات اللي بتتوزع على المندوبين | `code` | ← TerritoryAssignment (متعدد) |
+| `territory_assignments` | `TerritoryAssignment` | توزيع المناطق على المندوبين وفترات التوزيع | `salesRepId`, `territoryId`, `fromDate`, `toDate` | → Territory، → SalesRep |
+| `target_lines` | `TargetLine` | تفصيل الهدف: منتج أو مندوب أو منطقة وقيمته | `targetId`, `amount`, `quantity` | → SalesTarget |
+| `marketing_segments` | `MarketingSegment` | شرائح العملاء المستهدفة بقواعد اختيار | — | ← Campaign (متعدد) |
+| `campaigns` | `Campaign` | حملة تسويقية وفترتها وميزانيتها | `segmentId`, `code`, `status`, `startDate`, `endDate` | → MarketingSegment، ← CampaignChannel (متعدد)، ← CampaignBudget (متعدد)، ← CampaignResult (متعدد) |
+| `campaign_channels` | `CampaignChannel` | قنوات تنفيذ الحملة (سوشيال، زيارة، مطبوعات) وتكلفتها | `campaignId` | → Campaign |
+| `campaign_budgets` | `CampaignBudget` | بنود ميزانية الحملة والمصروف الفعلي | `campaignId` | → Campaign |
+| `campaign_results` | `CampaignResult` | نتائج الحملة: عملاء جدد، مبيعات، عائد | `campaignId`, `date` | → Campaign |
+
+### 3.4 المالية والحسابات — Finance (19 جدول)
+
+المحاسبة والذمم: دليل الحسابات والفترات والقيود، فواتير الموردين والمدفوعات وتوزيعاتها، فواتير العملاء وسندات التحصيل والإشعارات الدائنة، والمصروفات والتقارير.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `accounts` | `Account` | دليل الحسابات بشجرة الحسابات وأنواعها | `parentId`, `code`, `type` | → Account، ← Account (متعدد)، ← JournalLine (متعدد) |
+| `fiscal_periods` | `FiscalPeriod` | الفترات المحاسبية الشهرية داخل السنة المالية وحالة الإقفال | `fiscalYearId`, `code`, `startDate`, `endDate`, `status` | → FiscalYear، ← JournalEntry (متعدد) |
+| `journal_entries` | `JournalEntry` | القيد المحاسبي برأس المال والتاريخ والمصدر | `periodId`, `entryNumber`, `entryDate`, `status`, `sourceType` | → FiscalPeriod، ← JournalLine (متعدد) |
+| `journal_lines` | `JournalLine` | سطور القيد: حساب مدين/دائن والمبلغ ومركز التكلفة | `entryId`, `accountId` | → JournalEntry، → Account |
+| `supplier_invoices` | `SupplierInvoice` | فاتورة المورد (مشتريات/مصروفات) ومستحقاتها | `supplierId`, `invoiceNumber`, `status`, `invoiceDate`, `dueDate`, `subtotal` | → Supplier، ← SupplierInvoiceLine (متعدد)، ← PaymentAllocation (متعدد) |
+| `supplier_invoice_lines` | `SupplierInvoiceLine` | سطور فاتورة المورد: صنف، كمية، سعر، ضريبة | `invoiceId`, `quantity`, `unitPrice`, `lineTotal` | → SupplierInvoice |
+| `payments` | `Payment` | حركة دفع أو تحصيل: نقدي/بنكي، اتجاهها، ومبلغها | `methodId`, `paymentNumber`, `status`, `partyType`, `amount`, `paymentDate` | → PaymentMethod، ← PaymentAllocation (متعدد)، ← Receipt (متعدد) |
+| `payment_methods` | `PaymentMethod` | طرق الدفع (نقدي، تحويل، شيك، محفظة) وحساباتها | `code` | ← Payment (متعدد) |
+| `payment_allocations` | `PaymentAllocation` | توزيع الدفعة على الفواتير (سداد جزئي لأكتر من فاتورة) | `invoiceId`, `paymentId`, `amount` | → Payment، → SupplierInvoice |
+| `customer_invoices` | `CustomerInvoice` | فاتورة العميل في دفتر الذمم (مبيعات آجلة) وحالة السداد | `invoiceNumber`, `status`, `invoiceDate`, `dueDate`, `subtotal` | ← CustomerInvoiceLine (متعدد)، ← Receipt (متعدد) |
+| `customer_invoice_lines` | `CustomerInvoiceLine` | سطور فاتورة العميل | `invoiceId`, `quantity`, `unitPrice`, `lineTotal` | → CustomerInvoice |
+| `receipts` | `Receipt` | سند تحصيل من عميل وربطه بالدفعة | `invoiceId`, `paymentId`, `receiptNumber`, `amount` | → CustomerInvoice، → Payment |
+| `credit_notes` | `CreditNote` | إشعار دائن للعميل (مرتجع أو خصم لاحق) | `noteNumber`, `amount` | — |
+| `expense_categories` | `ExpenseCategory` | تصنيفات المصروفات (إيجار، كهرباء، صيانة، تسويق) | `code` | ← Expense (متعدد) |
+| `expenses` | `Expense` | مصروف مسجل بمبلغه ومرفقاته وحالة اعتماده | `categoryId`, `expenseNumber`, `status`, `expenseDate`, `amount`, `taxAmount` | → ExpenseCategory، ← ExpenseItem (متعدد)، ← ExpenseAttachment (متعدد) |
+| `expense_items` | `ExpenseItem` | بنود المصروف التفصيلية | `expenseId`, `amount` | → Expense |
+| `expense_attachments` | `ExpenseAttachment` | مرفقات المصروف (فاتورة، إيصال) | `expenseId` | → Expense |
+| `report_definitions` | `ReportDefinition` | تعريف تقرير: مصدره، فلاتره، أعمدته، من يملكه | `code` | ← ReportRun (متعدد) |
+| `report_runs` | `ReportRun` | سجل تنفيذ التقارير ونتائجها ووقت التوليد | `definitionId`, `status` | → ReportDefinition |
+
+### 3.5 الموارد البشرية — Human Resources (28 جدول)
+
+ملفات الموظفين وعقودهم ومستنداتهم، التوظيف والمقابلات، الحضور والورديات والإجازات، الرواتب ودوراتها، تقييم الأداء، والتدريب.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `employees` | `Employee` | ملف الموظف: رقمه الوظيفي، قسمه، وظيفته، تاريخ التعيين، حالته | `employeeNumber`, `nationalId`, `hireDate`, `status`, `birthDate` | ← EmployeeContract (متعدد)، ← EmployeeDocument (متعدد)، ← EmployeeBankAccount (متعدد)، ← EmployeeHistory (متعدد)، ← EmployeeSalary (متعدد)، ← LeaveRequest (متعدد)، ← AttendanceRecord (متعدد) |
+| `employee_contracts` | `EmployeeContract` | عقود الموظف ونوعها ومدتها والراتب الأساسي فيها | `employeeId`, `contractNo`, `type`, `startDate`, `endDate` | → Employee |
+| `employee_documents` | `EmployeeDocument` | مستندات الموظف (عقد، مؤهل، بطاقة، شهادات) وتواريخ انتهائها | `employeeId`, `docType` | → Employee |
+| `employee_bank_accounts` | `EmployeeBankAccount` | حسابات الموظف البنكية لتحويل المرتبات | `employeeId` | → Employee |
+| `employee_history` | `EmployeeHistory` | سجل التغييرات الوظيفية (ترقية، نقل، تعديل راتب) | `employeeId`, `changeType` | → Employee |
+| `job_requisitions` | `JobRequisition` | طلب توظيف لوظيفة مطلوبة وعدد الشواغر | `code`, `status`, `targetDate` | ← JobPosting (متعدد) |
+| `job_postings` | `JobPosting` | نشر الطلب على قناة توظيف وتاريخ النشر والإغلاق | `requisitionId` | → JobRequisition |
+| `candidates` | `Candidate` | متقدم للوظيفة وبياناته ومصدره وتقييمه | `stageId` | → CandidateStage، ← Interview (متعدد) |
+| `candidate_stages` | `CandidateStage` | مراحل اختيار المتقدمين (فرز، مقابلة، عرض) | `code` | ← Candidate (متعدد) |
+| `interviews` | `Interview` | مقابلة مجدولة لمتقدم مع مُقابل وتوقيتها وحالتها | `candidateId`, `status`, `candidate` | → Candidate، ← InterviewFeedback (متعدد) |
+| `interview_feedback` | `InterviewFeedback` | تقييم المقابلة وملاحظات المُقابل | `interviewId` | → Interview |
+| `shifts` | `Shift` | ورديات العمل وأوقاتها وفترة السماح | `code` | ← AttendanceRecord (متعدد) |
+| `attendance_records` | `AttendanceRecord` | حضور الموظف اليومي: دخول، خروج، تأخير، إضافي | `shiftId`, `employeeId`, `date`, `status` | → Employee، → Shift |
+| `leave_types` | `LeaveType` | أنواع الإجازات (سنوية، مرضية، عارضة) ورصيدها السنوي | `code` | ← LeaveRequest (متعدد)، ← LeaveBalance (متعدد) |
+| `leave_requests` | `LeaveRequest` | طلب إجازة وفترته وحالته والموافقة عليه | `leaveTypeId`, `employeeId`, `fromDate`, `toDate`, `status`, `leaveType` | → Employee، → LeaveType |
+| `leave_balances` | `LeaveBalance` | رصيد كل موظف من كل نوع إجازة في السنة | `leaveTypeId`, `leaveType` | → LeaveType |
+| `holidays` | `Holiday` | العطلات الرسمية اللي بتتخصم من حساب أيام العمل | `date` | — |
+| `salary_components` | `SalaryComponent` | بنود الراتب (أساسي، بدلات، حوافز، خصومات) وطريقة حسابها | `code`, `type`, `calcType` | ← EmployeeSalary (متعدد)، ← PayrollItem (متعدد) |
+| `employee_salaries` | `EmployeeSalary` | راتب الموظف من كل بند وسريانه من/إلى | `componentId`, `employeeId`, `amount` | → Employee، → SalaryComponent |
+| `payroll_runs` | `PayrollRun` | دورة مرتب شهر كامل وحالتها وإجمالياتها | `code`, `status` | ← PayrollItem (متعدد)، ← PayrollAdjustment (متعدد) |
+| `payroll_items` | `PayrollItem` | بند مرتب لموظف داخل الدورة (استحقاق أو خصم) | `componentId`, `runId`, `amount` | → PayrollRun، → SalaryComponent |
+| `payroll_adjustments` | `PayrollAdjustment` | تسوية على مرتب موظف في دورة معينة بسببها | `runId`, `amount` | → PayrollRun |
+| `performance_cycles` | `PerformanceCycle` | دورة تقييم أداء (نصف سنوية/سنوية) وفترتها | `code`, `fromDate`, `toDate` | ← PerformanceReview (متعدد) |
+| `performance_reviews` | `PerformanceReview` | تقييم أداء موظف داخل الدورة ودرجته النهائية | `cycleId`, `status` | → PerformanceCycle، ← ReviewItem (متعدد) |
+| `review_items` | `ReviewItem` | بند التقييم ووزنه ودرجته وتعليقه | `reviewId` | → PerformanceReview |
+| `trainings` | `Training` | برنامج تدريبي ومزوده وحالته | `code`, `status` | ← TrainingSession (متعدد) |
+| `training_sessions` | `TrainingSession` | جلسة من البرنامج التدريبي بمكانها ووقتها | `trainingId` | → Training، ← TrainingAttendee (متعدد) |
+| `training_attendees` | `TrainingAttendee` | حضور الموظف للجلسة وتقييمه بعدها | `sessionId` | → TrainingSession |
+
+### 3.6 التشغيل والمخازن والإنتاج — Operations (26 جدول)
+
+المخازن والأرصدة والحركات والتحويلات والجرد، الدفعات (Batches) والصلاحية، الموردون والمشتريات والاستلام، وقوائم المكونات وأوامر التشغيل.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `warehouses` | `Warehouse` | المخازن (رئيسي، فرع، مواد خام) ومسؤولها | `code`, `type` | ← StockBalance (متعدد)، ← StockMovement (متعدد)، ← StockTransfer (متعدد)، ← StockCount (متعدد)، ← Batch (متعدد) |
+| `stock_balances` | `StockBalance` | رصيد الصنف في مخزن معين، لكل دفعة، والمحجوز منه | `warehouseId`, `quantity` | → Warehouse |
+| `stock_movements` | `StockMovement` | حركة المخزون (استلام، صرف، تحويل، تسوية) ومرجعها | `warehouseId`, `type`, `quantity`, `refType` | → Warehouse |
+| `stock_transfers` | `StockTransfer` | تحويل مخزون بين مخزنين وحالته | `fromWarehouseId`, `toWarehouseId`, `transferNumber`, `status`, `transferDate` | → Warehouse، ← StockTransferItem (متعدد) |
+| `stock_transfer_items` | `StockTransferItem` | أصناف التحويل والكميات والدفعات | `transferId`, `quantity` | → StockTransfer |
+| `stock_counts` | `StockCount` | جلسة جرد مخزن وتاريخها وحالتها | `warehouseId`, `countNumber`, `status`, `countDate` | → Warehouse، ← StockCountItem (متعدد) |
+| `stock_count_items` | `StockCountItem` | سطر جرد: رصيد النظام مقابل الجرد الفعلي والفرق | `countId`, `systemQty`, `countedQty` | → StockCount |
+| `batches` | `Batch` | الدفعة (Batch) وتواريخ إنتاجها وانتهائها وحالتها | `warehouseId`, `batchNumber`, `productionDate`, `expiryDate`, `status` | → Warehouse، ← BatchMovement (متعدد)، ← BatchHold (متعدد) |
+| `batch_movements` | `BatchMovement` | حركة الدفعة داخل وخارج المخزن وتتبّعها | `batchId`, `quantity` | → Batch |
+| `batch_holds` | `BatchHold` | حجز/تعليق دفعة بسبب جودة أو شكوى | `batchId` | → Batch |
+| `expiry_alerts` | `ExpiryAlert` | تنبيه قرب انتهاء صلاحية دفعة ودرجة خطورته | — | — |
+| `suppliers` | `Supplier` | ملف المورد وبياناته الضريبية وشروط السداد | `code`, `taxNumber` | ← SupplierContact (متعدد)، ← SupplierEvaluation (متعدد)، ← SupplierInvoice (متعدد)، ← PurchaseOrder (متعدد)، ← PurchaseRequest (متعدد) |
+| `supplier_contacts` | `SupplierContact` | جهات الاتصال عند المورد | `supplierId` | → Supplier |
+| `supplier_evaluations` | `SupplierEvaluation` | تقييم دوري للمورد (جودة، التزام بالمواعيد، سعر) | `supplierId` | → Supplier |
+| `purchase_requests` | `PurchaseRequest` | طلب شراء داخلي قبل ما يتحول لأمر شراء | `supplierId`, `requestNumber`, `status` | → Supplier |
+| `purchase_orders` | `PurchaseOrder` | أمر شراء لمورد بأصنافه وقيمه وحالته | `supplierId`, `poNumber`, `status`, `orderDate`, `expectedDate`, `subtotal` | → Supplier، ← PurchaseOrderItem (متعدد)، ← GoodsReceipt (متعدد) |
+| `purchase_order_items` | `PurchaseOrderItem` | أصناف أمر الشراء والكمية المستلمة والمتبقية وسعرها | `poId`, `quantity`, `receivedQty`, `unitPrice`, `lineTotal` | → PurchaseOrder |
+| `goods_receipts` | `GoodsReceipt` | إذن استلام بضاعة من مورد ودخولها المخزن | `poId`, `grnNumber` | → PurchaseOrder، ← GoodsReceiptItem (متعدد) |
+| `goods_receipt_items` | `GoodsReceiptItem` | أصناف الاستلام ودفعاتها وتواريخ انتهائها وتكلفتها | `receiptId`, `batchNumber`, `expiryDate`, `quantity` | → GoodsReceipt |
+| `boms` | `Bom` | قائمة مكونات (Bills of Materials) لصنف تام بإصدارها | `outputQty` | ← BomItem (متعدد)، ← BomOperation (متعدد)، ← WorkOrder (متعدد) |
+| `bom_items` | `BomItem` | مكونات القائمة: المادة الخام والكمية والهالك | `bomId`, `quantity` | → Bom |
+| `bom_operations` | `BomOperation` | خطوات التصنيع ومراكز العمل وزمن كل خطوة | `bomId` | → Bom |
+| `production_plans` | `ProductionPlan` | خطة إنتاج لفترة: كم ننتج من كل صنف | `plannedQty`, `status` | — |
+| `work_orders` | `WorkOrder` | أمر تشغيل/تصنيع لكمية محددة من صنف | `bomId`, `woNumber`, `status`, `plannedQty`, `producedQty` | → Bom، ← WorkOrderMaterial (متعدد)، ← WorkOrderOutput (متعدد) |
+| `work_order_materials` | `WorkOrderMaterial` | المواد المصروفة لأمر التشغيل (المخطط والفعلي) | `workOrderId`, `plannedQty`, `actualQty` | → WorkOrder |
+| `work_order_outputs` | `WorkOrderOutput` | الناتج الفعلي من أمر التشغيل ودفعاته | `workOrderId`, `batchNumber`, `quantity` | → WorkOrder |
+
+### 3.7 الجودة والالتزام — Quality (18 جدول)
+
+ضبط الجودة والالتزام: مواصفات واختبارات الجودة، الإفراج عن الدفعات، إجراءات QMS، الانحرافات وCAPA والشكاوى والتدقيق الداخلي، التسجيلات لدى الجهات الرقابية، والمستندات المضبوطة.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `qc_specs` | `QcSpec` | مواصفة جودة لصنف بإصدارها وحالتها | `code` | ← QcParameter (متعدد)، ← QcTest (متعدد) |
+| `qc_parameters` | `QcParameter` | بنود المواصفة: الاختبار وحدوده ووحدته وطريقته | `specId` | → QcSpec |
+| `qc_tests` | `QcTest` | اختبار جودة على دفعة أو صنف ونوعه وحالته | `specId`, `testNumber`, `type`, `status` | → QcSpec، ← QcTestResult (متعدد) |
+| `qc_test_results` | `QcTestResult` | نتيجة كل بند اختبار وهل عدّى أو لا | `testId` | → QcTest |
+| `batch_releases` | `BatchRelease` | قرار الإفراج عن دفعة (إفراج/رفض/تعليق) ومين قرر | — | — |
+| `qms_procedures` | `QmsProcedure` | إجراءات نظام الجودة (SOP) وأصحابها وتواريخ سريانها | `code`, `status` | — |
+| `deviations` | `Deviation` | انحراف عن إجراء أو مواصفة وشدته وحالته | `deviationNumber`, `status` | ← Capa (متعدد) |
+| `capas` | `Capa` | إجراء تصحيحي أو وقائي مرتبط بانحراف أو شكوى | `deviationId`, `capaNumber`, `type`, `status`, `dueDate` | → Deviation |
+| `complaints` | `Complaint` | شكوى عميل عن صنف أو دفعة ومتابعتها | `complaintNumber`, `status` | — |
+| `internal_audits` | `InternalAudit` | تدقيق داخلي بنطاقه ونتائجه وحالته | `auditNumber`, `status` | — |
+| `regulatory_bodies` | `RegulatoryBody` | الجهات الرقابية (وزارة الصحة، هيئة الدواء) والدولة | `code` | ← Registration (متعدد) |
+| `registrations` | `Registration` | تسجيل صنف لدى جهة رقابية برقمه وتاريخ انتهائه | `bodyId`, `status` | → RegulatoryBody، ← RegistrationDocument (متعدد)، ← RegistrationRenewal (متعدد) |
+| `registration_documents` | `RegistrationDocument` | مستندات ملف التسجيل | `registrationId` | → Registration |
+| `registration_renewals` | `RegistrationRenewal` | تجديد التسجيل ومواعيده وحالته | `registrationId`, `dueDate`, `status` | → Registration |
+| `controlled_documents` | `ControlledDocument` | المستندات المضبوطة (سياسات، إجراءات، نماذج) بأكوادها | `code`, `status` | ← DocumentRevision (متعدد)، ← DocumentDistribution (متعدد) |
+| `document_revisions` | `DocumentRevision` | إصدارات المستند وتاريخ سريان كل إصدار | `documentId` | → ControlledDocument |
+| `document_distributions` | `DocumentDistribution` | توزيع المستند على إدارة أو أشخاص | `documentId` | → ControlledDocument، ← DocumentAcknowledgement (متعدد) |
+| `document_acknowledgements` | `DocumentAcknowledgement` | إقرار الموظف بأنه قرأ المستند | `distributionId` | → DocumentDistribution |
+
+### 3.8 المنتجات والاستوديو الإبداعي — Products & Creative Studio (18 جدول)
+
+الأصناف بتصنيفاتها ووحداتها وأسعارها وباركوداتها وخصائصها وصورها ومستنداتها، والبروشورات والمواد التسويقية وأصول العلامة، وطلبات التصميم واعتمادها.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `product_categories` | `ProductCategory` | شجرة تصنيفات الأصناف (دواء، مستحضر، مستلزم، خام) | `parentId`, `code` | → ProductCategory، ← ProductCategory (متعدد)، ← Product (متعدد) |
+| `product_units` | `ProductUnit` | وحدات القياس (علبة، شريط، كرتونة) ومعامل التحويل | `code` | ← Product (متعدد) |
+| `products` | `Product` | ملف الصنف: الكود، الاسم، التصنيف، الوحدة، النوع، حالة البيع | `categoryId`, `unitId`, `sku`, `barcode`, `type`, `status` | → ProductCategory، → ProductUnit، ← ProductPrice (متعدد)، ← ProductBarcode (متعدد)، ← ProductMedia (متعدد)، ← ProductDocument (متعدد)، ← ProductAttributeValue (متعدد) |
+| `product_prices` | `ProductPrice` | سعر الصنف في قائمة أسعار معينة وحد الكمية الأدنى | `productId`, `priceListId`, `price`, `minQty` | → Product، → PriceList |
+| `product_barcodes` | `ProductBarcode` | باركودات الصنف وأحجام العبوة | `productId`, `barcode` | → Product |
+| `product_attributes` | `ProductAttribute` | خصائص الصنف القابلة للتخصيص (شكل، تركيز، حجم) | `code`, `dataType` | ← ProductAttributeValue (متعدد) |
+| `product_attribute_values` | `ProductAttributeValue` | قيمة كل خاصية لكل صنف | `productId`, `attributeId` | → Product، → ProductAttribute |
+| `product_media` | `ProductMedia` | صور الصنف والملفات المرئية وترتيبها | `productId`, `type` | → Product |
+| `product_documents` | `ProductDocument` | مستندات الصنف (نشرة داخلية، مواصفة، شهادة) وانتهاؤها | `productId`, `docType` | → Product |
+| `brochures` | `Brochure` | بروشور تسويقي لصنف أو خط منتجات | `code`, `status` | ← BrochureVersion (متعدد) |
+| `brochure_versions` | `BrochureVersion` | إصدارات البروشور وحالة اعتماد كل إصدار | `brochureId` | → Brochure |
+| `marketing_materials` | `MarketingMaterial` | مواد تسويقية (بوسترات، رول أب، بوستات سوشيال) وملفاتها | `code`, `type`, `status` | — |
+| `asset_collections` | `AssetCollection` | مجلدات أصول العلامة (شعارات، صور، فيديو) بشكل شجري | `parentId` | → AssetCollection، ← AssetCollection (متعدد)، ← BrandAsset (متعدد) |
+| `brand_assets` | `BrandAsset` | ملف أصل من أصول العلامة ببياناته ووسومه | `collectionId`, `type`, `mimeType` | → AssetCollection |
+| `design_requests` | `DesignRequest` | طلب تصميم من إدارة أو فرع: بريفه، أولويته، مسؤوله، موعده | `requestNumber`, `type`, `status`, `dueDate` | ← DesignRequestComment (متعدد)، ← DesignDeliverable (متعدد)، ← CreativeApproval (متعدد) |
+| `design_request_comments` | `DesignRequestComment` | تعليقات ونقاشات طلب التصميم | `requestId` | → DesignRequest |
+| `design_deliverables` | `DesignDeliverable` | نسخة مخرجة من التصميم وملفها | `requestId`, `fileType` | → DesignRequest |
+| `creative_approvals` | `CreativeApproval` | اعتماد التصميم من المراجع وقراره وتعليقه | `requestId` | → DesignRequest |
+
+### 3.9 القنوات الرقمية والتكاملات — Digital & Integrations (9 جدول)
+
+المتجر الإلكتروني (أصناف، عملاء، طلبات) والتكاملات: مهام المزامنة، مفاتيح API، الـWebhooks وتسليماتها، وسجل التكامل.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `store_products` | `StoreProduct` | عرض الصنف في المتجر الإلكتروني وسعره ومخزونه المنشور | `slug`, `price`, `stockQty` | — |
+| `store_customers` | `StoreCustomer` | عميل المتجر الإلكتروني وبياناته | `externalId` | ← StoreOrder (متعدد) |
+| `store_orders` | `StoreOrder` | طلب متجر إلكتروني وحالته وقيمه | `storeCustomerId`, `orderNumber`, `status`, `subtotal`, `total` | → StoreCustomer، ← StoreOrderItem (متعدد) |
+| `store_order_items` | `StoreOrderItem` | أصناف طلب المتجر | `orderId`, `quantity`, `unitPrice`, `lineTotal` | → StoreOrder |
+| `sync_jobs` | `SyncJob` | مهام المزامنة مع الأنظمة الخارجية وجدولتها وحالتها | `status` | — |
+| `api_keys` | `ApiKey` | مفاتيح وصول الأنظمة الخارجية للنظام وصلاحياتها | `keyHash` | — |
+| `webhook_endpoints` | `WebhookEndpoint` | عناوين Webhook اللي بيتبعتلها أحداث وأسرارها | — | ← WebhookDelivery (متعدد) |
+| `webhook_deliveries` | `WebhookDelivery` | محاولات تسليم كل حدث لكل Webhook ونتيجتها | `endpointId`, `responseCode`, `status` | → WebhookEndpoint |
+| `integration_logs` | `IntegrationLog` | سجل استدعاءات التكامل: المسار، الحالة، المدة | `statusCode` | — |
+
+### 3.10 تقنية المعلومات — IT (12 جدول)
+
+الدعم الفني: تذاكر وتصنيفاتها وسياسات SLA ورسائلها، أصول تقنية وتراخيص برامج، طلبات IT، وقاعدة المعرفة.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `ticket_categories` | `TicketCategory` | تصنيفات تذاكر الدعم الفني بشكل شجري | `parentId`, `code` | → TicketCategory، ← TicketCategory (متعدد)، ← Ticket (متعدد) |
+| `sla_policies` | `SlaPolicy` | سياسات زمن الاستجابة والحل حسب الأولوية | — | ← Ticket (متعدد) |
+| `tickets` | `Ticket` | تذكرة دعم فني: موضوعها، أولويتها، مقدمها، المسؤول عنها، موعدها | `categoryId`, `requesterId`, `slaPolicyId`, `assigneeId`, `ticketNumber`, `status` | → TicketCategory، → SlaPolicy، → User، ← TicketMessage (متعدد) |
+| `ticket_messages` | `TicketMessage` | رسائل التذكرة (ردود وملاحظات داخلية) | `ticketId` | → Ticket |
+| `it_assets` | `ItAsset` | أصول تقنية (لابتوب، طابعة، راوتر) بأرقامها التسلسلية وضمانها | `assetTag`, `type`, `status` | ← AssetAssignment (متعدد) |
+| `asset_assignments` | `AssetAssignment` | تسليم أصل لموظف واستلامه منه | `assetId` | → ItAsset |
+| `software_licenses` | `SoftwareLicense` | تراخيص البرامج وعدد مقاعدها وتكلفتها وانتهاؤها | — | ← LicenseSeat (متعدد) |
+| `license_seats` | `LicenseSeat` | إسناد مقعد ترخيص لمستخدم | `licenseId` | → SoftwareLicense |
+| `it_requests` | `ItRequest` | طلب من IT (صلاحية، جهاز، برنامج) وحالته | `requestNumber`, `type`, `status` | — |
+| `kb_categories` | `KbCategory` | تصنيفات قاعدة المعرفة | `parentId`, `code` | → KbCategory، ← KbCategory (متعدد)، ← KbArticle (متعدد) |
+| `kb_articles` | `KbArticle` | مقال في قاعدة المعرفة وحالته ومشاهداته | `categoryId`, `status` | → KbCategory، ← KbFeedback (متعدد) |
+| `kb_feedback` | `KbFeedback` | تقييم المستخدمين لمدى فائدة المقال | `articleId` | → KbArticle |
+
+### 3.11 التحليلات ومؤشرات الأداء — BI & Analytics (3 جدول)
+
+مؤشرات الأداء: تعريف كل مؤشر، مستهدفاته لكل فترة، وقراءاته التاريخية اللي بتُرسم منها الاتجاهات.
+
+| الجدول | الموديل | الغرض | الحقول المفتاحية | العلاقات |
+| --- | --- | --- | --- | --- |
+| `kpis` | `Kpi` | تعريف مؤشر أداء (KPI): كوده، معادلته، وحدته، مسؤوله | `code` | ← KpiTarget (متعدد)، ← KpiSnapshot (متعدد) |
+| `kpi_targets` | `KpiTarget` | المستهدف من المؤشر لفترة معينة | `kpiId`, `periodType` | → Kpi |
+| `kpi_snapshots` | `KpiSnapshot` | قراءة المؤشر في تاريخ محدد (لرسم الاتجاه) | `kpiId`, `snapshotDate` | → Kpi |
+
+## 4. أهم العلاقات بين المجموعات
+
+العلاقات بين الجداول داخل نفس المجموعة مربوطة بـForeign Keys حقيقية. أما الروابط بين المجموعات اللي مش بتتحرك كوحدة واحدة (زي `product_id` في `stock_movements` أو `batch_id` في `qc_tests`) فمكتوبة كأعمدة مرجعية **من غير قيد Foreign Key**، وده مقصود: بيفصل دورة حياة كل وحدة، وبيسمح بأرشفة وحدة لوحدها، والتحقق من المرجع بيتم في طبقة التطبيق.
+
+| العلاقة | الشكل |
+| --- | --- |
+| العميل ← أوامر البيع ← الفواتير ← المدفوعات | `clients` → `sales_orders` → `sales_invoices` / `customer_invoices` → `payments` + `payment_allocations` |
+| المورد ← أمر الشراء ← الاستلام ← الدفعة ← المخزون | `suppliers` → `purchase_orders` → `goods_receipts` → `batches` → `stock_balances` / `stock_movements` |
+| الصنف ← الأسعار والباركودات والوسائط | `products` → `product_prices` / `product_barcodes` / `product_media` / `product_documents` |
+| الدفعة ← الجودة | `batches` (مرجع) → `qc_tests` → `qc_test_results`، و`batch_releases` لقرار الإفراج |
+| أمر التشغيل ← المواد والناتج | `work_orders` → `work_order_materials` / `work_order_outputs`، ومصدره `boms` |
+| المستند المحاسبي ← القيد | فاتورة/دفعة/مصروف → `journal_entries` → `journal_lines` → `accounts` |
+| الموظف ← الحضور والإجازات والمرتب | `employees` → `attendance_records` / `leave_requests` / `payroll_items` |
+| طلب التصميم ← المخرجات ← الاعتماد | `design_requests` → `design_deliverables` → `creative_approvals` |
+| المستند المضبوط ← الإصدار ← التوزيع ← الإقرار | `controlled_documents` → `document_revisions` / `document_distributions` → `document_acknowledgements` |
+| التذكرة ← الرسائل | `tickets` → `ticket_messages`، ومقدمها والمسؤول عنها من `users` |
+
+## 5. قرارات محتاجة منك
+
+البنود دي مبنية على اختيار مبدئي واضح في المخطط، وأي تغيير فيها بيأثر على شاشات وتقارير، فمحتاجة قرارك قبل التنفيذ:
+
+1. **الأسعار على مستوى الصنف ولا الدفعة؟** المخطط الحالي بيحط السعر على الصنف في قائمة أسعار (`product_prices`). لو محتاج سعر مختلف لكل دفعة، ده هيحتاج جدول أسعار على مستوى الدفعة.
+
+2. **الرصيد لكل مخزن ولا لكل فرع؟** المخطط بيحسب الرصيد لكل **مخزن** + دفعة (`stock_balances`)، والفرع بيظهر من المخزن. لو محتاج رصيد "الفرع ككل" كرقم مخزّن، لازم يتجمع من مخازنه أو نضيف مستوى تالت.
+
+3. **`clients` و`store_customers` جدول واحد ولا اتنين؟** حالياً `clients` للبيع المباشر/الجملة، و`store_customers` لعميل المتجر الإلكتروني. لو عايز عميل واحد لكل القنوات، ده قرار دمج محتاج يتحدد قبل بناء شاشات العملاء.
+
+4. **`sales_invoices` و`customer_invoices` نفس الدفتر ولا اتنين؟** المخطط فيه الاتنين: الأول فاتورة البيع وقت البيع، والتاني فاتورة الذمم اللي بيتسجل عليها السداد. لو هما نفس المستند في شركتك، لازم يتوحدوا وإلا هيبقى فيه رصيدين للعميل.
+
+5. **الجداول التحليلية Views عادية ولا Materialized؟** `search_documents` و`sales_daily_snapshots` و`analytics_daily` — الـViews العادية بتقرأ لايف وبتبقى أبطأ، والـMaterialized أسرع بس محتاجة تحديث مجدول. القرار بيعتمد على حجم البيانات المتوقع.
+
+6. **حدود الائتمان: على العميل ولا على العميل + الفرع؟** المخطط بيحط الحد على العميل (`client_credit_limits`). لو نفس العميل بيتعامل معاه أكتر من فرع بحدود منفصلة، لازم الحد يتربط بالعميل + الفرع.
+

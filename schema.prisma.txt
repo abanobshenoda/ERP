@@ -1,0 +1,4073 @@
+// =====================================================================
+// BME ERP — Prisma schema (PostgreSQL)
+// Generated from docs/02-modules.md: one model per table in the module map.
+// Conventions:
+//   - ids: String @id @default(cuid())
+//   - every table has createdAt / updatedAt; tables that keep history add deletedAt (soft delete)
+//   - money: Decimal @db.Decimal(18, 4)   |   dates: DateTime   |   dates without time: @db.Date
+//   - model fields are camelCase, the database stays snake_case via @map / @@map
+//   - branchId / organizationId are scalar FK columns with an index (see docs/09-database-schema.md)
+//   - domain relations carry both sides and an explicit onDelete behaviour
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================================================================
+// ENUMS
+// =====================================================================
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+  PENDING
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+  PUSH
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+}
+
+enum ApprovalActionType {
+  SUBMIT
+  APPROVE
+  REJECT
+  RETURN
+  DELEGATE
+  CANCEL
+}
+
+enum TaskStatus {
+  NEW
+  IN_PROGRESS
+  WAITING
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum CalendarEventType {
+  MEETING
+  TASK
+  REMINDER
+  DEADLINE
+  VISIT
+}
+
+enum DocumentAccess {
+  VIEW
+  EDIT
+  MANAGE
+}
+
+enum ClientType {
+  PHARMACY
+  HOSPITAL
+  DISTRIBUTOR
+  WHOLESALER
+  CLINIC
+  OTHER
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum OpportunityStatus {
+  OPEN
+  WON
+  LOST
+  ON_HOLD
+}
+
+enum VisitStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  POSTPONED
+  CANCELLED
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PARTIALLY_DELIVERED
+  DELIVERED
+  INVOICED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  POSTED
+  RECONCILED
+  BOUNCED
+  CANCELLED
+}
+
+enum ReturnStatus {
+  DRAFT
+  APPROVED
+  RECEIVED
+  CREDITED
+  CANCELLED
+}
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum FiscalPeriodStatus {
+  OPEN
+  CLOSED
+  LOCKED
+}
+
+enum ExpenseStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+  CANCELLED
+}
+
+enum PaymentDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum ContractType {
+  PERMANENT
+  TEMPORARY
+  PART_TIME
+  CONSULTANT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EARLY_LEAVE
+  ON_LEAVE
+  HOLIDAY
+}
+
+enum LeaveStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PAID
+  CLOSED
+}
+
+enum ReviewStatus {
+  DRAFT
+  SELF_REVIEW
+  MANAGER_REVIEW
+  CALIBRATION
+  COMPLETED
+}
+
+enum TrainingStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WarehouseType {
+  MAIN
+  BRANCH
+  TRANSIT
+  QUARANTINE
+  RETURNED
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  TRANSFER
+  ADJUSTMENT
+  PRODUCTION_IN
+  PRODUCTION_OUT
+  RETURN
+  DAMAGE
+}
+
+enum TransferStatus {
+  DRAFT
+  APPROVED
+  IN_TRANSIT
+  RECEIVED
+  CANCELLED
+}
+
+enum StockCountStatus {
+  DRAFT
+  COUNTING
+  REVIEW
+  POSTED
+  CANCELLED
+}
+
+enum BatchStatus {
+  ACTIVE
+  QUARANTINE
+  HOLD
+  RELEASED
+  EXPIRED
+  DEPLETED
+}
+
+enum PurchaseRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CONVERTED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  PLANNED
+  RELEASED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+enum QcResult {
+  PASS
+  FAIL
+  CONDITIONAL
+  PENDING
+}
+
+enum QcTestStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  APPROVED
+  REJECTED
+}
+
+enum BatchReleaseStatus {
+  PENDING
+  RELEASED
+  REJECTED
+  ON_HOLD
+}
+
+enum QmsStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  CLOSED
+  OVERDUE
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  REGISTERED
+  EXPIRED
+  REJECTED
+}
+
+enum ControlledDocStatus {
+  DRAFT
+  UNDER_REVIEW
+  APPROVED
+  EFFECTIVE
+  SUPERSEDED
+  OBSOLETE
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+}
+
+enum BrochureStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+enum DesignRequestStatus {
+  DRAFT
+  IN_DESIGN
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  CANCELLED
+}
+
+enum DeliverableStatus {
+  PENDING
+  DELIVERED
+  REVISION_REQUESTED
+  ACCEPTED
+}
+
+enum StoreOrderStatus {
+  NEW
+  CONFIRMED
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum SyncJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  RETRYING
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_USER
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  CRITICAL
+}
+
+enum AssetStatus {
+  IN_STOCK
+  IN_USE
+  UNDER_REPAIR
+  RETIRED
+  LOST
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRING
+  EXPIRED
+  CANCELLED
+}
+
+enum ItRequestStatus {
+  SUBMITTED
+  APPROVED
+  IN_PROGRESS
+  FULFILLED
+  REJECTED
+  CANCELLED
+}
+
+enum ReportRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum KpiFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+// =====================================================================
+// GROUP 1 — النظام الأساسي / Core System
+// =====================================================================
+
+model User {
+  id             String     @id @default(cuid())
+  email          String     @unique
+  mobile         String?    @unique
+  fullNameAr     String     @map("full_name_ar")
+  fullNameEn     String?    @map("full_name_en")
+  passwordHash   String     @map("password_hash")
+  status         UserStatus @default(ACTIVE)
+  locale         String     @default("ar")
+  avatarUrl      String?    @map("avatar_url")
+  twoFactorOn    Boolean    @default(false) @map("two_factor_on")
+  lastLoginAt    DateTime?  @map("last_login_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+
+  sessions        UserSession[]
+  resetTokens     PasswordResetToken[]
+  loginAttempts   LoginAttempt[]
+  roles           UserRole[]
+  branches        UserBranch[]
+  notifications   Notification[]
+  taskComments    TaskComment[]
+  taskWatchlist   TaskWatcher[]
+  projectMember   ProjectMember[]
+  eventInvites    CalendarAttendee[]
+  approvalsDone   ApprovalAction[]
+  uploadedDocs    DocumentVersion[]
+  assignedTickets Ticket[]         @relation("TicketAssignee")
+  requestedTickets Ticket[]        @relation("TicketRequester")
+
+  @@index([status])
+  @@map("users")
+}
+
+model UserSession {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  refreshHash String    @map("refresh_hash")
+  device      String?
+  ipAddress   String?   @map("ip_address")
+  userAgent   String?   @map("user_agent")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("password_reset_tokens")
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String?
+  userId    String?  @map("user_id")
+  success   Boolean  @default(false)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([email, createdAt])
+  @@index([userId])
+  @@map("login_attempts")
+}
+
+model Role {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  nameAr      String    @map("name_ar")
+  nameEn      String    @map("name_en")
+  description String?
+  isSystem    Boolean   @default(false) @map("is_system")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  code   String @unique
+  module String
+  action String
+  nameAr String @map("name_ar")
+  nameEn String @map("name_en")
+
+  roles RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String @id @default(cuid())
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  roleId    String   @map("role_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model Branch {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  code           String    @unique
+  nameAr         String    @map("name_ar")
+  nameEn         String?   @map("name_en")
+  address        String?
+  phone          String?
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  departments Department[]
+  costCenters CostCenter[]
+  users       UserBranch[]
+
+  @@index([organizationId])
+  @@map("branches")
+}
+
+model UserBranch {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  branchId  String   @map("branch_id")
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, branchId])
+  @@index([branchId])
+  @@map("user_branches")
+}
+
+model Department {
+  id        String    @id @default(cuid())
+  branchId  String    @map("branch_id")
+  parentId  String?   @map("parent_id")
+  code      String    @unique
+  nameAr    String    @map("name_ar")
+  nameEn    String?   @map("name_en")
+  managerId String?   @map("manager_id")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  branch    Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  parent    Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Department[] @relation("DepartmentTree")
+  positions Position[]
+
+  @@index([branchId])
+  @@index([parentId])
+  @@map("departments")
+}
+
+model Position {
+  id           String   @id @default(cuid())
+  departmentId String   @map("department_id")
+  code         String   @unique
+  titleAr      String   @map("title_ar")
+  titleEn      String?  @map("title_en")
+  grade        String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@index([departmentId])
+  @@map("positions")
+}
+
+model CostCenter {
+  id        String   @id @default(cuid())
+  branchId  String   @map("branch_id")
+  code      String   @unique
+  nameAr    String   @map("name_ar")
+  nameEn    String?  @map("name_en")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId])
+  @@map("cost_centers")
+}
+
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  code      String              @unique
+  channel   NotificationChannel @default(IN_APP)
+  subjectAr String              @map("subject_ar")
+  bodyAr    String              @map("body_ar")
+  subjectEn String?             @map("subject_en")
+  bodyEn    String?             @map("body_en")
+  isActive  Boolean             @default(true) @map("is_active")
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  notifications Notification[]
+
+  @@map("notification_templates")
+}
+
+model Notification {
+  id         String              @id @default(cuid())
+  userId     String              @map("user_id")
+  templateId String?             @map("template_id")
+  channel    NotificationChannel @default(IN_APP)
+  titleAr    String              @map("title_ar")
+  bodyAr     String              @map("body_ar")
+  entityType String?             @map("entity_type")
+  entityId   String?             @map("entity_id")
+  readAt     DateTime?           @map("read_at")
+  sentAt     DateTime?           @map("sent_at")
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  user     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
+  @@index([entityType, entityId])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id        String              @id @default(cuid())
+  userId    String              @map("user_id")
+  eventCode String              @map("event_code")
+  channel   NotificationChannel @default(IN_APP)
+  enabled   Boolean             @default(true)
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  @@unique([userId, eventCode, channel])
+  @@index([userId])
+  @@map("notification_preferences")
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  action     String
+  summary    String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  tableName String   @map("table_name")
+  recordId  String   @map("record_id")
+  action    String
+  oldValues Json?    @map("old_values")
+  newValues Json?    @map("new_values")
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tableName, recordId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  group     String   @default("general")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model NumberSequence {
+  id          String   @id @default(cuid())
+  code        String
+  branchId    String?  @map("branch_id")
+  prefix      String   @default("")
+  nextValue   Int      @default(1) @map("next_value")
+  padding     Int      @default(6)
+  resetYearly Boolean  @default(false) @map("reset_yearly")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([code, branchId])
+  @@map("number_sequences")
+}
+
+model Currency {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  nameEn   String  @map("name_en")
+  symbol   String?
+  rate     Decimal @default(1) @db.Decimal(18, 6)
+  isBase   Boolean @default(false) @map("is_base")
+  isActive Boolean @default(true) @map("is_active")
+
+  @@map("currencies")
+}
+
+model TaxRate {
+  id        String   @id @default(cuid())
+  nameAr    String   @map("name_ar")
+  nameEn    String?  @map("name_en")
+  rate      Decimal  @db.Decimal(9, 4)
+  isDefault Boolean  @default(false) @map("is_default")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("tax_rates")
+}
+
+model FiscalYear {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  isClosed  Boolean  @default(false) @map("is_closed")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  periods FiscalPeriod[]
+
+  @@map("fiscal_years")
+}
+
+// =====================================================================
+// GROUP 2 — الإدارة والعمل اليومي / Management
+// =====================================================================
+
+model DashboardWidget {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  titleAr    String   @map("title_ar")
+  type       String
+  module     String
+  config     Json?
+  permission String?
+  sortOrder  Int      @default(0) @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  layouts UserDashboardLayout[]
+
+  @@map("dashboard_widgets")
+}
+
+model UserDashboardLayout {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  widgetId  String   @map("widget_id")
+  position  Int      @default(0)
+  size      String   @default("md")
+  hidden    Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  widget DashboardWidget @relation(fields: [widgetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, widgetId])
+  @@index([widgetId])
+  @@map("user_dashboard_layout")
+}
+
+model Task {
+  id           String       @id @default(cuid())
+  branchId     String?      @map("branch_id")
+  title        String
+  description  String?
+  status       TaskStatus   @default(NEW)
+  priority     TaskPriority @default(NORMAL)
+  assigneeId   String?      @map("assignee_id")
+  createdById  String       @map("created_by_id")
+  dueDate      DateTime?    @map("due_date")
+  startedAt    DateTime?    @map("started_at")
+  completedAt  DateTime?    @map("completed_at")
+  entityType   String?      @map("entity_type")
+  entityId     String?      @map("entity_id")
+  sortOrder    Int          @default(0) @map("sort_order")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  deletedAt    DateTime?    @map("deleted_at")
+
+  comments    TaskComment[]
+  attachments TaskAttachment[]
+  watchers    TaskWatcher[]
+
+  @@index([assigneeId, status])
+  @@index([dueDate])
+  @@index([branchId])
+  @@map("tasks")
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  userId    String   @map("user_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([taskId])
+  @@index([userId])
+  @@map("task_comments")
+}
+
+model TaskAttachment {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  fileName  String   @map("file_name")
+  fileUrl   String   @map("file_url")
+  mimeType  String?  @map("mime_type")
+  sizeBytes Int?     @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("task_attachments")
+}
+
+model TaskWatcher {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@index([userId])
+  @@map("task_watchers")
+}
+
+model Project {
+  id         String        @id @default(cuid())
+  branchId   String?       @map("branch_id")
+  code       String        @unique
+  nameAr     String        @map("name_ar")
+  description String?
+  status     ProjectStatus @default(PLANNED)
+  ownerId    String        @map("owner_id")
+  startDate  DateTime?     @map("start_date") @db.Date
+  endDate    DateTime?     @map("end_date") @db.Date
+  progress   Int           @default(0)
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  deletedAt  DateTime?     @map("deleted_at")
+
+  members    ProjectMember[]
+  milestones ProjectMilestone[]
+  tasks      ProjectTask[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      String   @default("member")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model ProjectMilestone {
+  id        String    @id @default(cuid())
+  projectId String    @map("project_id")
+  title     String
+  dueDate   DateTime? @map("due_date") @db.Date
+  doneAt    DateTime? @map("done_at")
+  sortOrder Int       @default(0) @map("sort_order")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("project_milestones")
+}
+
+model ProjectTask {
+  id          String       @id @default(cuid())
+  projectId   String       @map("project_id")
+  milestoneId String?      @map("milestone_id")
+  title       String
+  status      TaskStatus   @default(NEW)
+  assigneeId  String?      @map("assignee_id")
+  dueDate     DateTime?    @map("due_date")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@map("project_tasks")
+}
+
+model RecurringRule {
+  id          String    @id @default(cuid())
+  frequency   String
+  interval    Int       @default(1)
+  byWeekday   Int[]     @map("by_weekday")
+  until       DateTime?
+  count       Int?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  events CalendarEvent[]
+
+  @@map("recurring_rules")
+}
+
+model CalendarEvent {
+  id          String            @id @default(cuid())
+  branchId    String?           @map("branch_id")
+  title       String
+  description String?
+  type        CalendarEventType @default(MEETING)
+  startAt     DateTime          @map("start_at")
+  endAt       DateTime          @map("end_at")
+  allDay      Boolean           @default(false) @map("all_day")
+  location    String?
+  ownerId     String            @map("owner_id")
+  ruleId      String?           @map("rule_id")
+  entityType  String?           @map("entity_type")
+  entityId    String?           @map("entity_id")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  deletedAt   DateTime?         @map("deleted_at")
+
+  rule      RecurringRule?     @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  attendees CalendarAttendee[]
+
+  @@index([startAt])
+  @@index([ownerId])
+  @@index([branchId])
+  @@map("calendar_events")
+}
+
+model CalendarAttendee {
+  id        String   @id @default(cuid())
+  eventId   String   @map("event_id")
+  userId    String   @map("user_id")
+  response  String   @default("pending")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("calendar_attendees")
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  title       String
+  note        String?
+  remindAt    DateTime  @map("remind_at")
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id")
+  doneAt      DateTime? @map("done_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  recipients ReminderRecipient[]
+
+  @@index([remindAt])
+  @@index([userId])
+  @@map("reminders")
+}
+
+model ReminderRecipient {
+  id         String    @id @default(cuid())
+  reminderId String    @map("reminder_id")
+  userId     String    @map("user_id")
+  seenAt     DateTime? @map("seen_at")
+
+  reminder Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, userId])
+  @@index([userId])
+  @@map("reminder_recipients")
+}
+
+model ApprovalWorkflow {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  nameAr      String   @map("name_ar")
+  entityType  String   @map("entity_type")
+  condition   Json?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  steps    ApprovalStep[]
+  requests ApprovalRequest[]
+
+  @@index([entityType])
+  @@map("approval_workflows")
+}
+
+model ApprovalStep {
+  id          String @id @default(cuid())
+  workflowId  String @map("workflow_id")
+  stepOrder   Int    @map("step_order")
+  approverRoleId String? @map("approver_role_id")
+  approverUserId String? @map("approver_user_id")
+  isFinal     Boolean @default(false) @map("is_final")
+
+  workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, stepOrder])
+  @@map("approval_steps")
+}
+
+model ApprovalRequest {
+  id          String         @id @default(cuid())
+  workflowId  String         @map("workflow_id")
+  entityType  String         @map("entity_type")
+  entityId    String         @map("entity_id")
+  branchId    String?        @map("branch_id")
+  status      ApprovalStatus @default(PENDING)
+  currentStep Int            @default(1) @map("current_step")
+  requestedBy String         @map("requested_by")
+  amount      Decimal?       @db.Decimal(18, 4)
+  decidedAt   DateTime?      @map("decided_at")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Restrict)
+  actions  ApprovalAction[]
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@map("approval_requests")
+}
+
+model ApprovalAction {
+  id         String             @id @default(cuid())
+  requestId  String             @map("request_id")
+  userId     String             @map("user_id")
+  action     ApprovalActionType
+  note       String?
+  createdAt  DateTime           @default(now()) @map("created_at")
+
+  request ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([userId])
+  @@map("approval_actions")
+}
+
+model DocumentFolder {
+  id       String  @id @default(cuid())
+  parentId String? @map("parent_id")
+  nameAr   String  @map("name_ar")
+  path     String
+  isSystem Boolean @default(false) @map("is_system")
+
+  parent   DocumentFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children DocumentFolder[] @relation("FolderTree")
+  documents Document[]
+
+  @@index([parentId])
+  @@map("document_folders")
+}
+
+model Document {
+  id          String    @id @default(cuid())
+  folderId    String?   @map("folder_id")
+  title       String
+  description String?
+  tags        String[]
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id")
+  ownerId     String    @map("owner_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  folder      DocumentFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  versions    DocumentVersion[]
+  permissions DocumentPermission[]
+
+  @@index([folderId])
+  @@index([entityType, entityId])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id         String   @id @default(cuid())
+  documentId String   @map("document_id")
+  version    Int
+  fileName   String   @map("file_name")
+  fileUrl    String   @map("file_url")
+  mimeType   String?  @map("mime_type")
+  sizeBytes  Int?     @map("size_bytes")
+  uploadedById String @map("uploaded_by_id")
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy User   @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, version])
+  @@index([uploadedById])
+  @@map("document_versions")
+}
+
+model DocumentPermission {
+  id         String         @id @default(cuid())
+  documentId String         @map("document_id")
+  roleId     String?        @map("role_id")
+  userId     String?        @map("user_id")
+  access     DocumentAccess @default(VIEW)
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("document_permissions")
+}
+
+model SalesTarget {
+  id         String   @id @default(cuid())
+  branchId   String?  @map("branch_id")
+  periodType String   @map("period_type")
+  periodFrom DateTime @map("period_from") @db.Date
+  periodTo   DateTime @map("period_to") @db.Date
+  salesRepId String?  @map("sales_rep_id")
+  targetAmount Decimal @map("target_amount") @db.Decimal(18, 4)
+  isLocked   Boolean  @default(false) @map("is_locked")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  lines TargetLine[]
+
+  @@index([periodFrom, periodTo])
+  @@index([salesRepId])
+  @@map("sales_targets")
+}
+
+// =====================================================================
+// GROUP 3 — العملاء والمبيعات والتسويق / Commercial
+// =====================================================================
+
+model Client {
+  id         String       @id @default(cuid())
+  branchId   String?      @map("branch_id")
+  code       String       @unique
+  nameAr     String       @map("name_ar")
+  nameEn     String?      @map("name_en")
+  type       ClientType   @default(PHARMACY)
+  status     ClientStatus @default(ACTIVE)
+  taxNumber  String?      @map("tax_number")
+  phone      String?
+  email      String?
+  salesRepId String?      @map("sales_rep_id")
+  territoryId String?     @map("territory_id")
+  notes      String?
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  deletedAt  DateTime?    @map("deleted_at")
+
+  contacts    ClientContact[]
+  addresses   ClientAddress[]
+  documents   ClientDocument[]
+  creditLimits ClientCreditLimit[]
+  orders      SalesOrder[]
+  invoices    SalesInvoice[]
+  visits      FieldVisit[]
+  opportunities Opportunity[]
+
+  @@index([salesRepId])
+  @@index([territoryId])
+  @@index([status])
+  @@map("clients")
+}
+
+model ClientContact {
+  id        String  @id @default(cuid())
+  clientId  String  @map("client_id")
+  name      String
+  jobTitle  String? @map("job_title")
+  phone     String?
+  email     String?
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_contacts")
+}
+
+model ClientAddress {
+  id        String  @id @default(cuid())
+  clientId  String  @map("client_id")
+  label     String?
+  address   String
+  city      String?
+  area      String?
+  lat       Decimal? @db.Decimal(10, 7)
+  lng       Decimal? @db.Decimal(10, 7)
+  isDefault Boolean @default(false) @map("is_default")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_addresses")
+}
+
+model ClientDocument {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  docType   String   @map("doc_type")
+  fileName  String   @map("file_name")
+  fileUrl   String   @map("file_url")
+  expiresAt DateTime? @map("expires_at") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_documents")
+}
+
+model ClientCreditLimit {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  limitAmount Decimal @map("limit_amount") @db.Decimal(18, 4)
+  graceDays Int      @default(0) @map("grace_days")
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_credit_limits")
+}
+
+model LeadSource {
+  id     String  @id @default(cuid())
+  code   String  @unique
+  nameAr String  @map("name_ar")
+  isActive Boolean @default(true) @map("is_active")
+
+  leads Lead[]
+
+  @@map("lead_sources")
+}
+
+model Lead {
+  id         String     @id @default(cuid())
+  sourceId   String?    @map("source_id")
+  name       String
+  phone      String?
+  email      String?
+  company    String?
+  status     LeadStatus @default(NEW)
+  ownerId    String?    @map("owner_id")
+  notes      String?
+  convertedClientId String? @map("converted_client_id")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  source       LeadSource?   @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  opportunities Opportunity[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@map("leads")
+}
+
+model OpportunityStage {
+  id        String @id @default(cuid())
+  code      String @unique
+  nameAr    String @map("name_ar")
+  sortOrder Int    @default(0) @map("sort_order")
+  winRate   Int    @default(0) @map("win_rate")
+  isWon     Boolean @default(false) @map("is_won")
+  isLost    Boolean @default(false) @map("is_lost")
+
+  opportunities Opportunity[]
+
+  @@map("opportunity_stages")
+}
+
+model Opportunity {
+  id           String            @id @default(cuid())
+  clientId     String?           @map("client_id")
+  leadId       String?           @map("lead_id")
+  stageId      String            @map("stage_id")
+  title        String
+  amount       Decimal           @default(0) @db.Decimal(18, 4)
+  probability  Int               @default(0)
+  status       OpportunityStatus @default(OPEN)
+  ownerId      String?           @map("owner_id")
+  expectedClose DateTime?        @map("expected_close") @db.Date
+  lostReason   String?           @map("lost_reason")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  client   Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  lead     Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  stage    OpportunityStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  activities CrmActivity[]
+
+  @@index([stageId])
+  @@index([clientId])
+  @@index([ownerId])
+  @@map("opportunities")
+}
+
+model CrmActivity {
+  id            String   @id @default(cuid())
+  opportunityId String?  @map("opportunity_id")
+  clientId      String?  @map("client_id")
+  type          String
+  subject       String
+  body          String?
+  dueAt         DateTime? @map("due_at")
+  doneAt        DateTime? @map("done_at")
+  userId        String   @map("user_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([clientId])
+  @@map("crm_activities")
+}
+
+model VisitPlan {
+  id          String   @id @default(cuid())
+  salesRepId  String   @map("sales_rep_id")
+  planDate    DateTime @map("plan_date") @db.Date
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  visits FieldVisit[]
+
+  @@index([salesRepId, planDate])
+  @@map("visit_plans")
+}
+
+model FieldVisit {
+  id         String      @id @default(cuid())
+  clientId   String      @map("client_id")
+  salesRepId String      @map("sales_rep_id")
+  planId     String?     @map("plan_id")
+  status     VisitStatus @default(PLANNED)
+  plannedAt  DateTime?   @map("planned_at")
+  checkinAt  DateTime?   @map("checkin_at")
+  checkoutAt DateTime?   @map("checkout_at")
+  result     String?
+  notes      String?
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  plan     VisitPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  checkins VisitCheckin[]
+  photos   VisitPhoto[]
+
+  @@index([clientId])
+  @@index([salesRepId, plannedAt])
+  @@map("field_visits")
+}
+
+model VisitCheckin {
+  id        String   @id @default(cuid())
+  visitId   String   @map("visit_id")
+  lat       Decimal  @db.Decimal(10, 7)
+  lng       Decimal  @db.Decimal(10, 7)
+  accuracy  Decimal? @db.Decimal(8, 2)
+  source    String   @default("gps")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  visit FieldVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+  @@map("visit_checkins")
+}
+
+model VisitPhoto {
+  id        String   @id @default(cuid())
+  visitId   String   @map("visit_id")
+  fileUrl   String   @map("file_url")
+  caption   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  visit FieldVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+  @@map("visit_photos")
+}
+
+model PriceList {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  nameAr    String   @map("name_ar")
+  clientType ClientType? @map("client_type")
+  validFrom DateTime @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
+  isActive  Boolean  @default(true) @map("is_active")
+
+  prices ProductPrice[]
+
+  @@map("price_lists")
+}
+
+model SalesOrder {
+  id          String           @id @default(cuid())
+  branchId    String?          @map("branch_id")
+  orderNumber String           @unique @map("order_number")
+  clientId    String           @map("client_id")
+  salesRepId  String?          @map("sales_rep_id")
+  status      SalesOrderStatus @default(DRAFT)
+  orderDate   DateTime         @map("order_date") @db.Date
+  subtotal    Decimal          @default(0) @db.Decimal(18, 4)
+  discount    Decimal          @default(0) @db.Decimal(18, 4)
+  taxAmount   Decimal          @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  total       Decimal          @default(0) @db.Decimal(18, 4)
+  notes       String?
+  createdById String           @map("created_by_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  deletedAt   DateTime?        @map("deleted_at")
+
+  client   Client           @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  items    SalesOrderItem[]
+  invoices SalesInvoice[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([orderDate])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id         String  @id @default(cuid())
+  orderId    String  @map("order_id")
+  productId  String  @map("product_id")
+  batchId    String? @map("batch_id")
+  quantity   Decimal @db.Decimal(18, 4)
+  unitPrice  Decimal @map("unit_price") @db.Decimal(18, 4)
+  discount   Decimal @default(0) @db.Decimal(18, 4)
+  taxRate    Decimal @default(0) @map("tax_rate") @db.Decimal(9, 4)
+  lineTotal  Decimal @map("line_total") @db.Decimal(18, 4)
+
+  order SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("sales_order_items")
+}
+
+model SalesInvoice {
+  id          String        @id @default(cuid())
+  branchId    String?       @map("branch_id")
+  invoiceNumber String      @unique @map("invoice_number")
+  clientId    String        @map("client_id")
+  orderId     String?       @map("order_id")
+  status      InvoiceStatus @default(DRAFT)
+  invoiceDate DateTime      @map("invoice_date") @db.Date
+  dueDate     DateTime?     @map("due_date") @db.Date
+  subtotal    Decimal       @default(0) @db.Decimal(18, 4)
+  taxAmount   Decimal       @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  total       Decimal       @default(0) @db.Decimal(18, 4)
+  paidAmount  Decimal       @default(0) @map("paid_amount") @db.Decimal(18, 4)
+  journalEntryId String?    @map("journal_entry_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  client Client      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  order  SalesOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([status])
+  @@index([invoiceDate])
+  @@map("sales_invoices")
+}
+
+model SalesReturn {
+  id          String       @id @default(cuid())
+  returnNumber String      @unique @map("return_number")
+  clientId    String       @map("client_id")
+  invoiceId   String?      @map("invoice_id")
+  status      ReturnStatus @default(DRAFT)
+  returnDate  DateTime     @map("return_date") @db.Date
+  reason      String?
+  total       Decimal      @default(0) @db.Decimal(18, 4)
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  items SalesReturnItem[]
+
+  @@index([clientId])
+  @@index([invoiceId])
+  @@map("sales_returns")
+}
+
+model SalesReturnItem {
+  id        String  @id @default(cuid())
+  returnId  String  @map("return_id")
+  productId String  @map("product_id")
+  batchId   String? @map("batch_id")
+  quantity  Decimal @db.Decimal(18, 4)
+  unitPrice Decimal @map("unit_price") @db.Decimal(18, 4)
+  lineTotal Decimal @map("line_total") @db.Decimal(18, 4)
+
+  salesReturn SalesReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([returnId])
+  @@map("sales_return_items")
+}
+
+model SalesRep {
+  id         String  @id @default(cuid())
+  userId     String? @map("user_id")
+  code       String  @unique
+  nameAr     String  @map("name_ar")
+  managerId  String? @map("manager_id")
+  branchId   String? @map("branch_id")
+  isActive   Boolean @default(true) @map("is_active")
+
+  assignments TerritoryAssignment[]
+
+  @@index([branchId])
+  @@map("sales_reps")
+}
+
+model Territory {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  nameAr    String  @map("name_ar")
+  parentId  String? @map("parent_id")
+  isActive  Boolean @default(true) @map("is_active")
+
+  assignments TerritoryAssignment[]
+
+  @@index([parentId])
+  @@map("territories")
+}
+
+model TerritoryAssignment {
+  id          String   @id @default(cuid())
+  territoryId String   @map("territory_id")
+  salesRepId  String   @map("sales_rep_id")
+  fromDate    DateTime @map("from_date") @db.Date
+  toDate      DateTime? @map("to_date") @db.Date
+
+  territory Territory @relation(fields: [territoryId], references: [id], onDelete: Cascade)
+  salesRep  SalesRep  @relation(fields: [salesRepId], references: [id], onDelete: Cascade)
+
+  @@unique([territoryId, salesRepId, fromDate])
+  @@map("territory_assignments")
+}
+
+model TargetLine {
+  id         String  @id @default(cuid())
+  targetId   String  @map("target_id")
+  productId  String? @map("product_id")
+  categoryId String? @map("category_id")
+  amount     Decimal @db.Decimal(18, 4)
+  quantity   Decimal? @db.Decimal(18, 4)
+
+  target SalesTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([targetId])
+  @@map("target_lines")
+}
+
+model MarketingSegment {
+  id       String  @id @default(cuid())
+  nameAr   String  @map("name_ar")
+  criteria Json?
+  isActive Boolean @default(true) @map("is_active")
+
+  campaigns Campaign[]
+
+  @@map("marketing_segments")
+}
+
+model Campaign {
+  id         String         @id @default(cuid())
+  code       String         @unique
+  nameAr     String         @map("name_ar")
+  segmentId  String?        @map("segment_id")
+  status     CampaignStatus @default(PLANNED)
+  startDate  DateTime       @map("start_date") @db.Date
+  endDate    DateTime       @map("end_date") @db.Date
+  budget     Decimal        @default(0) @db.Decimal(18, 4)
+  ownerId    String         @map("owner_id")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  segment  MarketingSegment? @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  channels CampaignChannel[]
+  budgets  CampaignBudget[]
+  results  CampaignResult[]
+
+  @@index([status])
+  @@map("campaigns")
+}
+
+model CampaignChannel {
+  id         String  @id @default(cuid())
+  campaignId String  @map("campaign_id")
+  channel    String
+  budget     Decimal @default(0) @db.Decimal(18, 4)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@map("campaign_channels")
+}
+
+model CampaignBudget {
+  id         String   @id @default(cuid())
+  campaignId String   @map("campaign_id")
+  category   String
+  planned    Decimal  @db.Decimal(18, 4)
+  actual     Decimal  @default(0) @db.Decimal(18, 4)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@map("campaign_budgets")
+}
+
+model CampaignResult {
+  id            String   @id @default(cuid())
+  campaignId    String   @map("campaign_id")
+  date          DateTime @db.Date
+  leadsCount    Int      @default(0) @map("leads_count")
+  ordersCount   Int      @default(0) @map("orders_count")
+  revenue       Decimal  @default(0) @db.Decimal(18, 4)
+  notes         String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, date])
+  @@map("campaign_results")
+}
+
+// =====================================================================
+// GROUP 4 — المالية والحسابات / Finance
+// =====================================================================
+
+model Account {
+  id        String      @id @default(cuid())
+  code      String      @unique
+  nameAr    String      @map("name_ar")
+  nameEn    String?     @map("name_en")
+  type      AccountType
+  parentId  String?     @map("parent_id")
+  isPostable Boolean    @default(true) @map("is_postable")
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  parent   Account?  @relation("AccountTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Account[] @relation("AccountTree")
+  lines    JournalLine[]
+
+  @@index([parentId])
+  @@index([type])
+  @@map("accounts")
+}
+
+model FiscalPeriod {
+  id           String             @id @default(cuid())
+  fiscalYearId String             @map("fiscal_year_id")
+  code         String
+  startDate    DateTime           @map("start_date") @db.Date
+  endDate      DateTime           @map("end_date") @db.Date
+  status       FiscalPeriodStatus @default(OPEN)
+  closedAt     DateTime?          @map("closed_at")
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  entries    JournalEntry[]
+
+  @@unique([fiscalYearId, code])
+  @@map("fiscal_periods")
+}
+
+model JournalEntry {
+  id          String        @id @default(cuid())
+  branchId    String?       @map("branch_id")
+  entryNumber String        @unique @map("entry_number")
+  entryDate   DateTime      @map("entry_date") @db.Date
+  periodId    String?       @map("period_id")
+  status      JournalStatus @default(DRAFT)
+  sourceType  String?       @map("source_type")
+  sourceId    String?       @map("source_id")
+  description String?
+  totalDebit  Decimal       @default(0) @map("total_debit") @db.Decimal(18, 4)
+  totalCredit Decimal       @default(0) @map("total_credit") @db.Decimal(18, 4)
+  createdById String        @map("created_by_id")
+  postedAt    DateTime?     @map("posted_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  period     FiscalPeriod? @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  lines      JournalLine[]
+  reversesId String?       @map("reverses_id")
+
+  @@index([entryDate])
+  @@index([status])
+  @@index([sourceType, sourceId])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id           String  @id @default(cuid())
+  entryId      String  @map("entry_id")
+  accountId    String  @map("account_id")
+  debit        Decimal @default(0) @db.Decimal(18, 4)
+  credit       Decimal @default(0) @db.Decimal(18, 4)
+  costCenterId String? @map("cost_center_id")
+  branchId     String? @map("branch_id")
+  description  String?
+
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("journal_lines")
+}
+
+model SupplierInvoice {
+  id            String        @id @default(cuid())
+  branchId      String?       @map("branch_id")
+  invoiceNumber String        @map("invoice_number")
+  supplierId    String        @map("supplier_id")
+  poId          String?       @map("po_id")
+  status        InvoiceStatus @default(DRAFT)
+  invoiceDate   DateTime      @map("invoice_date") @db.Date
+  dueDate       DateTime?     @map("due_date") @db.Date
+  subtotal      Decimal       @default(0) @db.Decimal(18, 4)
+  taxAmount     Decimal       @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  total         Decimal       @default(0) @db.Decimal(18, 4)
+  paidAmount    Decimal       @default(0) @map("paid_amount") @db.Decimal(18, 4)
+  journalEntryId String?      @map("journal_entry_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  supplier Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  lines    SupplierInvoiceLine[]
+  allocations PaymentAllocation[]
+
+  @@unique([supplierId, invoiceNumber])
+  @@index([status])
+  @@index([dueDate])
+  @@map("supplier_invoices")
+}
+
+model SupplierInvoiceLine {
+  id         String  @id @default(cuid())
+  invoiceId  String  @map("invoice_id")
+  productId  String? @map("product_id")
+  description String?
+  quantity   Decimal @default(1) @db.Decimal(18, 4)
+  unitPrice  Decimal @map("unit_price") @db.Decimal(18, 4)
+  taxRate    Decimal @default(0) @map("tax_rate") @db.Decimal(9, 4)
+  lineTotal  Decimal @map("line_total") @db.Decimal(18, 4)
+
+  invoice SupplierInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("supplier_invoice_lines")
+}
+
+model Payment {
+  id            String           @id @default(cuid())
+  branchId      String?          @map("branch_id")
+  paymentNumber String           @unique @map("payment_number")
+  direction     PaymentDirection
+  methodId      String?          @map("method_id")
+  status        PaymentStatus    @default(PENDING)
+  partyType     String           @map("party_type")
+  partyId       String           @map("party_id")
+  amount        Decimal          @db.Decimal(18, 4)
+  paymentDate   DateTime         @map("payment_date") @db.Date
+  reference     String?
+  journalEntryId String?         @map("journal_entry_id")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  method      PaymentMethod?      @relation(fields: [methodId], references: [id], onDelete: SetNull)
+  allocations PaymentAllocation[]
+  receipts    Receipt[]
+
+  @@index([partyType, partyId])
+  @@index([paymentDate])
+  @@map("payments")
+}
+
+model PaymentMethod {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  accountId String? @map("account_id")
+  isActive Boolean @default(true) @map("is_active")
+
+  payments Payment[]
+
+  @@map("payment_methods")
+}
+
+model PaymentAllocation {
+  id          String  @id @default(cuid())
+  paymentId   String  @map("payment_id")
+  invoiceId   String  @map("invoice_id")
+  amount      Decimal @db.Decimal(18, 4)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  payment Payment         @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice SupplierInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+model CustomerInvoice {
+  id            String        @id @default(cuid())
+  branchId      String?       @map("branch_id")
+  invoiceNumber String        @unique @map("invoice_number")
+  clientId      String        @map("client_id")
+  status        InvoiceStatus @default(DRAFT)
+  invoiceDate   DateTime      @map("invoice_date") @db.Date
+  dueDate       DateTime?     @map("due_date") @db.Date
+  subtotal      Decimal       @default(0) @db.Decimal(18, 4)
+  taxAmount     Decimal       @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  total         Decimal       @default(0) @db.Decimal(18, 4)
+  paidAmount    Decimal       @default(0) @map("paid_amount") @db.Decimal(18, 4)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  lines    CustomerInvoiceLine[]
+  receipts Receipt[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("customer_invoices")
+}
+
+model CustomerInvoiceLine {
+  id        String  @id @default(cuid())
+  invoiceId String  @map("invoice_id")
+  productId String? @map("product_id")
+  quantity  Decimal @default(1) @db.Decimal(18, 4)
+  unitPrice Decimal @map("unit_price") @db.Decimal(18, 4)
+  taxRate   Decimal @default(0) @map("tax_rate") @db.Decimal(9, 4)
+  lineTotal Decimal @map("line_total") @db.Decimal(18, 4)
+
+  invoice CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("customer_invoice_lines")
+}
+
+model Receipt {
+  id            String        @id @default(cuid())
+  receiptNumber String        @unique @map("receipt_number")
+  clientId      String        @map("client_id")
+  invoiceId     String?       @map("invoice_id")
+  paymentId     String?       @map("payment_id")
+  amount        Decimal       @db.Decimal(18, 4)
+  receivedAt    DateTime      @map("received_at") @db.Date
+  methodId      String?       @map("method_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  invoice CustomerInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  payment Payment?         @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([invoiceId])
+  @@map("receipts")
+}
+
+model CreditNote {
+  id            String   @id @default(cuid())
+  noteNumber    String   @unique @map("note_number")
+  clientId      String   @map("client_id")
+  invoiceId     String?  @map("invoice_id")
+  amount        Decimal  @db.Decimal(18, 4)
+  reason        String?
+  issuedAt      DateTime @map("issued_at") @db.Date
+  journalEntryId String? @map("journal_entry_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([clientId])
+  @@map("credit_notes")
+}
+
+model ExpenseCategory {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  accountId String? @map("account_id")
+  isActive Boolean @default(true) @map("is_active")
+
+  expenses Expense[]
+
+  @@map("expense_categories")
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  branchId    String?       @map("branch_id")
+  expenseNumber String      @unique @map("expense_number")
+  categoryId  String        @map("category_id")
+  status      ExpenseStatus @default(DRAFT)
+  expenseDate DateTime      @map("expense_date") @db.Date
+  amount      Decimal       @db.Decimal(18, 4)
+  taxAmount   Decimal       @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  costCenterId String?      @map("cost_center_id")
+  requestedBy String        @map("requested_by")
+  paidAt      DateTime?     @map("paid_at")
+  notes       String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  category    ExpenseCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  items       ExpenseItem[]
+  attachments ExpenseAttachment[]
+
+  @@index([status])
+  @@index([expenseDate])
+  @@map("expenses")
+}
+
+model ExpenseItem {
+  id          String  @id @default(cuid())
+  expenseId   String  @map("expense_id")
+  description String
+  amount      Decimal @db.Decimal(18, 4)
+  taxRate     Decimal @default(0) @map("tax_rate") @db.Decimal(9, 4)
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+  @@map("expense_items")
+}
+
+model ExpenseAttachment {
+  id        String   @id @default(cuid())
+  expenseId String   @map("expense_id")
+  fileName  String   @map("file_name")
+  fileUrl   String   @map("file_url")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+  @@map("expense_attachments")
+}
+
+model ReportDefinition {
+  id         String  @id @default(cuid())
+  code       String  @unique
+  nameAr     String  @map("name_ar")
+  module     String
+  query      String?
+  params     Json?
+  permission String?
+  isActive   Boolean @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  runs ReportRun[]
+
+  @@map("report_definitions")
+}
+
+model ReportRun {
+  id           String           @id @default(cuid())
+  definitionId String           @map("definition_id")
+  userId       String           @map("user_id")
+  status       ReportRunStatus  @default(QUEUED)
+  params       Json?
+  fileUrl      String?          @map("file_url")
+  rowCount     Int?             @map("row_count")
+  startedAt    DateTime?        @map("started_at")
+  finishedAt   DateTime?        @map("finished_at")
+  error        String?
+
+  definition ReportDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  @@index([definitionId])
+  @@index([userId])
+  @@map("report_runs")
+}
+
+// =====================================================================
+// GROUP 5 — الموارد البشرية / Human Resources
+// =====================================================================
+
+model Employee {
+  id           String         @id @default(cuid())
+  branchId     String?        @map("branch_id")
+  employeeNumber String       @unique @map("employee_number")
+  userId       String?        @map("user_id")
+  fullNameAr   String         @map("full_name_ar")
+  fullNameEn   String?        @map("full_name_en")
+  nationalId   String?        @unique @map("national_id")
+  departmentId String?        @map("department_id")
+  positionId   String?        @map("position_id")
+  managerId    String?        @map("manager_id")
+  hireDate     DateTime       @map("hire_date") @db.Date
+  status       EmployeeStatus @default(ACTIVE)
+  phone        String?
+  email        String?
+  birthDate    DateTime?      @map("birth_date") @db.Date
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  deletedAt    DateTime?      @map("deleted_at")
+
+  contracts   EmployeeContract[]
+  documents   EmployeeDocument[]
+  bankAccounts EmployeeBankAccount[]
+  history     EmployeeHistory[]
+  salaries    EmployeeSalary[]
+  leaves      LeaveRequest[]
+  attendance  AttendanceRecord[]
+
+  @@index([departmentId])
+  @@index([status])
+  @@index([branchId])
+  @@map("employees")
+}
+
+model EmployeeContract {
+  id         String       @id @default(cuid())
+  employeeId String       @map("employee_id")
+  contractNo String       @unique @map("contract_no")
+  type       ContractType @default(PERMANENT)
+  startDate  DateTime     @map("start_date") @db.Date
+  endDate    DateTime?    @map("end_date") @db.Date
+  basicSalary Decimal     @map("basic_salary") @db.Decimal(18, 4)
+  fileUrl    String?      @map("file_url")
+  isActive   Boolean      @default(true) @map("is_active")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("employee_contracts")
+}
+
+model EmployeeDocument {
+  id         String   @id @default(cuid())
+  employeeId String   @map("employee_id")
+  docType    String   @map("doc_type")
+  fileName   String   @map("file_name")
+  fileUrl    String   @map("file_url")
+  expiresAt  DateTime? @map("expires_at") @db.Date
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("employee_documents")
+}
+
+model EmployeeBankAccount {
+  id         String  @id @default(cuid())
+  employeeId String  @map("employee_id")
+  bankName   String  @map("bank_name")
+  accountNo  String  @map("account_no")
+  iban       String?
+  isPrimary  Boolean @default(true) @map("is_primary")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("employee_bank_accounts")
+}
+
+model EmployeeHistory {
+  id         String   @id @default(cuid())
+  employeeId String   @map("employee_id")
+  changeType String   @map("change_type")
+  oldValue   String?  @map("old_value")
+  newValue   String?  @map("new_value")
+  effectiveAt DateTime @map("effective_at") @db.Date
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("employee_history")
+}
+
+model JobRequisition {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  departmentId String  @map("department_id")
+  positionId  String?  @map("position_id")
+  openings    Int      @default(1)
+  status      String   @default("open")
+  requestedBy String   @map("requested_by")
+  targetDate  DateTime? @map("target_date") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  postings JobPosting[]
+
+  @@index([departmentId])
+  @@map("job_requisitions")
+}
+
+model JobPosting {
+  id          String   @id @default(cuid())
+  requisitionId String @map("requisition_id")
+  channel     String
+  publishedAt DateTime? @map("published_at")
+  closedAt    DateTime? @map("closed_at")
+  url         String?
+
+  requisition JobRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+
+  @@index([requisitionId])
+  @@map("job_postings")
+}
+
+model Candidate {
+  id          String   @id @default(cuid())
+  requisitionId String? @map("requisition_id")
+  fullName    String   @map("full_name")
+  phone       String?
+  email       String?
+  source      String?
+  cvUrl       String?  @map("cv_url")
+  stageId     String?  @map("stage_id")
+  rating      Int?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  stage     CandidateStage? @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  interviews Interview[]
+
+  @@index([stageId])
+  @@index([requisitionId])
+  @@map("candidates")
+}
+
+model CandidateStage {
+  id        String @id @default(cuid())
+  code      String @unique
+  nameAr    String @map("name_ar")
+  sortOrder Int    @default(0) @map("sort_order")
+
+  candidates Candidate[]
+
+  @@map("candidate_stages")
+}
+
+model Interview {
+  id          String   @id @default(cuid())
+  candidateId String   @map("candidate_id")
+  interviewerId String @map("interviewer_id")
+  scheduledAt DateTime @map("scheduled_at")
+  mode        String   @default("onsite")
+  status      String   @default("scheduled")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  candidate Candidate         @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  feedback  InterviewFeedback[]
+
+  @@index([candidateId])
+  @@map("interviews")
+}
+
+model InterviewFeedback {
+  id          String  @id @default(cuid())
+  interviewId String  @map("interview_id")
+  score       Int
+  strengths   String?
+  concerns    String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([interviewId])
+  @@map("interview_feedback")
+}
+
+model Shift {
+  id        String @id @default(cuid())
+  code      String @unique
+  nameAr    String @map("name_ar")
+  startTime String @map("start_time")
+  endTime   String @map("end_time")
+  graceMinutes Int @default(0) @map("grace_minutes")
+
+  attendance AttendanceRecord[]
+
+  @@map("shifts")
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  employeeId String           @map("employee_id")
+  date       DateTime         @db.Date
+  shiftId    String?          @map("shift_id")
+  checkIn    DateTime?        @map("check_in")
+  checkOut   DateTime?        @map("check_out")
+  status     AttendanceStatus @default(PRESENT)
+  lateMinutes Int             @default(0) @map("late_minutes")
+  overtimeMinutes Int         @default(0) @map("overtime_minutes")
+  source     String           @default("manual")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shift    Shift?   @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@map("attendance_records")
+}
+
+model LeaveType {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  nameAr    String  @map("name_ar")
+  daysPerYear Int   @default(21) @map("days_per_year")
+  isPaid    Boolean @default(true) @map("is_paid")
+  requiresApproval Boolean @default(true) @map("requires_approval")
+
+  requests LeaveRequest[]
+  balances LeaveBalance[]
+
+  @@map("leave_types")
+}
+
+model LeaveRequest {
+  id         String      @id @default(cuid())
+  employeeId String      @map("employee_id")
+  leaveTypeId String     @map("leave_type_id")
+  fromDate   DateTime    @map("from_date") @db.Date
+  toDate     DateTime    @map("to_date") @db.Date
+  days       Decimal     @db.Decimal(9, 2)
+  status     LeaveStatus @default(DRAFT)
+  reason     String?
+  approvedById String?   @map("approved_by_id")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, status])
+  @@index([fromDate])
+  @@map("leave_requests")
+}
+
+model LeaveBalance {
+  id          String  @id @default(cuid())
+  employeeId  String  @map("employee_id")
+  leaveTypeId String  @map("leave_type_id")
+  year        Int
+  entitled    Decimal @db.Decimal(9, 2)
+  used        Decimal @default(0) @db.Decimal(9, 2)
+  carriedOver Decimal @default(0) @map("carried_over") @db.Decimal(9, 2)
+
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@map("leave_balances")
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  nameAr    String   @map("name_ar")
+  date      DateTime @db.Date
+  isPaid    Boolean  @default(true) @map("is_paid")
+
+  @@index([date])
+  @@map("holidays")
+}
+
+model SalaryComponent {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  nameAr    String  @map("name_ar")
+  type      String
+  calcType  String  @default("fixed") @map("calc_type")
+  taxable   Boolean @default(true)
+  isActive  Boolean @default(true) @map("is_active")
+
+  employeeSalaries EmployeeSalary[]
+  payrollItems     PayrollItem[]
+
+  @@map("salary_components")
+}
+
+model EmployeeSalary {
+  id          String   @id @default(cuid())
+  employeeId  String   @map("employee_id")
+  componentId String   @map("component_id")
+  amount      Decimal  @db.Decimal(18, 4)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  effectiveTo DateTime? @map("effective_to") @db.Date
+
+  employee  Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  component SalaryComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("employee_salaries")
+}
+
+model PayrollRun {
+  id        String           @id @default(cuid())
+  code      String           @unique
+  periodMonth Int            @map("period_month")
+  periodYear Int             @map("period_year")
+  status    PayrollRunStatus @default(DRAFT)
+  totalGross Decimal         @default(0) @map("total_gross") @db.Decimal(18, 4)
+  totalNet  Decimal          @default(0) @map("total_net") @db.Decimal(18, 4)
+  approvedById String?       @map("approved_by_id")
+  paidAt    DateTime?        @map("paid_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  items       PayrollItem[]
+  adjustments PayrollAdjustment[]
+
+  @@unique([periodYear, periodMonth])
+  @@map("payroll_runs")
+}
+
+model PayrollItem {
+  id           String  @id @default(cuid())
+  runId        String  @map("run_id")
+  employeeId   String  @map("employee_id")
+  componentId  String? @map("component_id")
+  amount       Decimal @db.Decimal(18, 4)
+  isDeduction  Boolean @default(false) @map("is_deduction")
+
+  run       PayrollRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  component SalaryComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  @@index([runId])
+  @@index([employeeId])
+  @@map("payroll_items")
+}
+
+model PayrollAdjustment {
+  id         String  @id @default(cuid())
+  runId      String  @map("run_id")
+  employeeId String  @map("employee_id")
+  reason     String
+  amount     Decimal @db.Decimal(18, 4)
+
+  run PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@map("payroll_adjustments")
+}
+
+model PerformanceCycle {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  nameAr    String   @map("name_ar")
+  fromDate  DateTime @map("from_date") @db.Date
+  toDate    DateTime @map("to_date") @db.Date
+  isClosed  Boolean  @default(false) @map("is_closed")
+
+  reviews PerformanceReview[]
+
+  @@map("performance_cycles")
+}
+
+model PerformanceReview {
+  id         String       @id @default(cuid())
+  cycleId    String       @map("cycle_id")
+  employeeId String       @map("employee_id")
+  managerId  String?      @map("manager_id")
+  status     ReviewStatus @default(DRAFT)
+  selfScore  Decimal?     @map("self_score") @db.Decimal(5, 2)
+  finalScore Decimal?     @map("final_score") @db.Decimal(5, 2)
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  cycle PerformanceCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  items ReviewItem[]
+
+  @@unique([cycleId, employeeId])
+  @@map("performance_reviews")
+}
+
+model ReviewItem {
+  id         String  @id @default(cuid())
+  reviewId   String  @map("review_id")
+  criterion  String
+  weight     Decimal @default(0) @db.Decimal(5, 2)
+  score      Decimal? @db.Decimal(5, 2)
+  comment    String?
+
+  review PerformanceReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+  @@map("review_items")
+}
+
+model Training {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  titleAr   String         @map("title_ar")
+  provider  String?
+  status    TrainingStatus @default(PLANNED)
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  sessions TrainingSession[]
+
+  @@map("trainings")
+}
+
+model TrainingSession {
+  id         String   @id @default(cuid())
+  trainingId String   @map("training_id")
+  startAt    DateTime @map("start_at")
+  endAt      DateTime @map("end_at")
+  location   String?
+
+  training  Training          @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  attendees TrainingAttendee[]
+
+  @@index([trainingId])
+  @@map("training_sessions")
+}
+
+model TrainingAttendee {
+  id         String    @id @default(cuid())
+  sessionId  String    @map("session_id")
+  employeeId String    @map("employee_id")
+  attended   Boolean   @default(false)
+  score      Decimal?  @db.Decimal(5, 2)
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, employeeId])
+  @@map("training_attendees")
+}
+
+// =====================================================================
+// GROUP 6 — التشغيل والمخازن والإنتاج / Operations
+// =====================================================================
+
+model Warehouse {
+  id        String        @id @default(cuid())
+  branchId  String?       @map("branch_id")
+  code      String        @unique
+  nameAr    String        @map("name_ar")
+  type      WarehouseType @default(MAIN)
+  address   String?
+  managerId String?       @map("manager_id")
+  isActive  Boolean       @default(true) @map("is_active")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  balances  StockBalance[]
+  movements StockMovement[]
+  transfersOut StockTransfer[] @relation("TransferFrom")
+  transfersIn  StockTransfer[] @relation("TransferTo")
+  counts    StockCount[]
+  batches   Batch[]
+
+  @@index([branchId])
+  @@map("warehouses")
+}
+
+model StockBalance {
+  id          String  @id @default(cuid())
+  warehouseId String  @map("warehouse_id")
+  productId   String  @map("product_id")
+  batchId     String? @map("batch_id")
+  quantity    Decimal @default(0) @db.Decimal(18, 4)
+  reserved    Decimal @default(0) @db.Decimal(18, 4)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId, batchId])
+  @@index([productId])
+  @@map("stock_balances")
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  warehouseId String            @map("warehouse_id")
+  productId   String            @map("product_id")
+  batchId     String?           @map("batch_id")
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(18, 4)
+  unitCost    Decimal?          @map("unit_cost") @db.Decimal(18, 4)
+  refType     String?           @map("ref_type")
+  refId       String?           @map("ref_id")
+  note        String?
+  createdById String            @map("created_by_id")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@index([warehouseId, createdAt])
+  @@index([productId])
+  @@index([refType, refId])
+  @@map("stock_movements")
+}
+
+model StockTransfer {
+  id           String         @id @default(cuid())
+  transferNumber String       @unique @map("transfer_number")
+  fromWarehouseId String      @map("from_warehouse_id")
+  toWarehouseId String        @map("to_warehouse_id")
+  status       TransferStatus @default(DRAFT)
+  transferDate DateTime       @map("transfer_date") @db.Date
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  fromWarehouse Warehouse            @relation("TransferFrom", fields: [fromWarehouseId], references: [id], onDelete: Restrict)
+  toWarehouse   Warehouse            @relation("TransferTo", fields: [toWarehouseId], references: [id], onDelete: Restrict)
+  items         StockTransferItem[]
+
+  @@index([fromWarehouseId])
+  @@index([toWarehouseId])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id         String  @id @default(cuid())
+  transferId String  @map("transfer_id")
+  productId  String  @map("product_id")
+  batchId    String? @map("batch_id")
+  quantity   Decimal @db.Decimal(18, 4)
+
+  transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+  @@map("stock_transfer_items")
+}
+
+model StockCount {
+  id          String           @id @default(cuid())
+  countNumber String           @unique @map("count_number")
+  warehouseId String           @map("warehouse_id")
+  status      StockCountStatus @default(DRAFT)
+  countDate   DateTime         @map("count_date") @db.Date
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  warehouse Warehouse         @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  items     StockCountItem[]
+
+  @@index([warehouseId])
+  @@map("stock_counts")
+}
+
+model StockCountItem {
+  id          String  @id @default(cuid())
+  countId     String  @map("count_id")
+  productId   String  @map("product_id")
+  batchId     String? @map("batch_id")
+  systemQty   Decimal @map("system_qty") @db.Decimal(18, 4)
+  countedQty  Decimal @map("counted_qty") @db.Decimal(18, 4)
+  variance    Decimal @default(0) @db.Decimal(18, 4)
+
+  count StockCount @relation(fields: [countId], references: [id], onDelete: Cascade)
+
+  @@index([countId])
+  @@map("stock_count_items")
+}
+
+model Batch {
+  id          String      @id @default(cuid())
+  productId   String      @map("product_id")
+  warehouseId String      @map("warehouse_id")
+  batchNumber String      @map("batch_number")
+  productionDate DateTime? @map("production_date") @db.Date
+  expiryDate  DateTime?   @map("expiry_date") @db.Date
+  status      BatchStatus @default(ACTIVE)
+  qtyOnHand   Decimal     @default(0) @map("qty_on_hand") @db.Decimal(18, 4)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  movements BatchMovement[]
+  holds     BatchHold[]
+
+  @@unique([productId, batchNumber])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("batches")
+}
+
+model BatchMovement {
+  id        String   @id @default(cuid())
+  batchId   String   @map("batch_id")
+  movementId String? @map("movement_id")
+  direction String
+  quantity  Decimal  @db.Decimal(18, 4)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@map("batch_movements")
+}
+
+model BatchHold {
+  id        String    @id @default(cuid())
+  batchId   String    @map("batch_id")
+  reason    String
+  heldById  String    @map("held_by_id")
+  releasedAt DateTime? @map("released_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@map("batch_holds")
+}
+
+model ExpiryAlert {
+  id        String    @id @default(cuid())
+  batchId   String    @map("batch_id")
+  daysLeft  Int       @map("days_left")
+  severity  String    @default("info")
+  notifiedAt DateTime? @map("notified_at")
+  resolvedAt DateTime? @map("resolved_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([batchId])
+  @@map("expiry_alerts")
+}
+
+model Supplier {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  nameAr    String    @map("name_ar")
+  nameEn    String?   @map("name_en")
+  taxNumber String?   @map("tax_number")
+  phone     String?
+  email     String?
+  address   String?
+  paymentTermDays Int @default(0) @map("payment_term_days")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  contacts    SupplierContact[]
+  evaluations SupplierEvaluation[]
+  invoices    SupplierInvoice[]
+  purchaseOrders PurchaseOrder[]
+  purchaseRequests PurchaseRequest[]
+
+  @@map("suppliers")
+}
+
+model SupplierContact {
+  id         String  @id @default(cuid())
+  supplierId String  @map("supplier_id")
+  name       String
+  jobTitle   String? @map("job_title")
+  phone      String?
+  email      String?
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@map("supplier_contacts")
+}
+
+model SupplierEvaluation {
+  id         String   @id @default(cuid())
+  supplierId String   @map("supplier_id")
+  periodFrom DateTime @map("period_from") @db.Date
+  periodTo   DateTime @map("period_to") @db.Date
+  qualityScore Decimal @default(0) @map("quality_score") @db.Decimal(5, 2)
+  deliveryScore Decimal @default(0) @map("delivery_score") @db.Decimal(5, 2)
+  priceScore Decimal @default(0) @map("price_score") @db.Decimal(5, 2)
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@map("supplier_evaluations")
+}
+
+model PurchaseRequest {
+  id          String                @id @default(cuid())
+  requestNumber String              @unique @map("request_number")
+  branchId    String?               @map("branch_id")
+  supplierId  String?               @map("supplier_id")
+  status      PurchaseRequestStatus @default(DRAFT)
+  requestedBy String                @map("requested_by")
+  neededBy    DateTime?             @map("needed_by") @db.Date
+  note        String?
+  createdAt   DateTime              @default(now()) @map("created_at")
+
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("purchase_requests")
+}
+
+model PurchaseOrder {
+  id           String              @id @default(cuid())
+  branchId     String?             @map("branch_id")
+  poNumber     String              @unique @map("po_number")
+  supplierId   String              @map("supplier_id")
+  status       PurchaseOrderStatus @default(DRAFT)
+  orderDate    DateTime            @map("order_date") @db.Date
+  expectedDate DateTime?           @map("expected_date") @db.Date
+  subtotal     Decimal             @default(0) @db.Decimal(18, 4)
+  taxAmount    Decimal             @default(0) @map("tax_amount") @db.Decimal(18, 4)
+  total        Decimal             @default(0) @db.Decimal(18, 4)
+  createdById  String              @map("created_by_id")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  supplier Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  items    PurchaseOrderItem[]
+  receipts GoodsReceipt[]
+
+  @@index([supplierId])
+  @@index([status])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id         String  @id @default(cuid())
+  poId       String  @map("po_id")
+  productId  String  @map("product_id")
+  quantity   Decimal @db.Decimal(18, 4)
+  receivedQty Decimal @default(0) @map("received_qty") @db.Decimal(18, 4)
+  unitPrice  Decimal @map("unit_price") @db.Decimal(18, 4)
+  taxRate    Decimal @default(0) @map("tax_rate") @db.Decimal(9, 4)
+  lineTotal  Decimal @map("line_total") @db.Decimal(18, 4)
+
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+
+  @@index([poId])
+  @@map("purchase_order_items")
+}
+
+model GoodsReceipt {
+  id         String    @id @default(cuid())
+  grnNumber  String    @unique @map("grn_number")
+  poId       String?   @map("po_id")
+  supplierId String    @map("supplier_id")
+  warehouseId String   @map("warehouse_id")
+  receivedAt DateTime  @map("received_at")
+  note       String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  purchaseOrder PurchaseOrder?     @relation(fields: [poId], references: [id], onDelete: SetNull)
+  items         GoodsReceiptItem[]
+
+  @@index([poId])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id         String  @id @default(cuid())
+  receiptId  String  @map("receipt_id")
+  productId  String  @map("product_id")
+  batchNumber String? @map("batch_number")
+  expiryDate DateTime? @map("expiry_date") @db.Date
+  quantity   Decimal @db.Decimal(18, 4)
+  unitCost   Decimal @map("unit_cost") @db.Decimal(18, 4)
+
+  receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@index([receiptId])
+  @@map("goods_receipt_items")
+}
+
+model Bom {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  version   String   @default("1.0")
+  outputQty Decimal  @default(1) @map("output_qty") @db.Decimal(18, 4)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  items      BomItem[]
+  operations BomOperation[]
+  workOrders WorkOrder[]
+
+  @@unique([productId, version])
+  @@map("boms")
+}
+
+model BomItem {
+  id        String  @id @default(cuid())
+  bomId     String  @map("bom_id")
+  productId String  @map("product_id")
+  quantity  Decimal @db.Decimal(18, 4)
+  wastePct  Decimal @default(0) @map("waste_pct") @db.Decimal(5, 2)
+
+  bom Bom @relation(fields: [bomId], references: [id], onDelete: Cascade)
+
+  @@index([bomId])
+  @@map("bom_items")
+}
+
+model BomOperation {
+  id         String  @id @default(cuid())
+  bomId      String  @map("bom_id")
+  sequence   Int
+  name       String
+  workCenter String? @map("work_center")
+  minutes    Int     @default(0)
+
+  bom Bom @relation(fields: [bomId], references: [id], onDelete: Cascade)
+
+  @@index([bomId])
+  @@map("bom_operations")
+}
+
+model ProductionPlan {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  periodFrom DateTime @map("period_from") @db.Date
+  periodTo  DateTime @map("period_to") @db.Date
+  plannedQty Decimal @map("planned_qty") @db.Decimal(18, 4)
+  status    String   @default("draft")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([productId])
+  @@map("production_plans")
+}
+
+model WorkOrder {
+  id          String          @id @default(cuid())
+  woNumber    String          @unique @map("wo_number")
+  bomId       String          @map("bom_id")
+  productId   String          @map("product_id")
+  warehouseId String          @map("warehouse_id")
+  status      WorkOrderStatus @default(DRAFT)
+  plannedQty  Decimal         @map("planned_qty") @db.Decimal(18, 4)
+  producedQty Decimal         @default(0) @map("produced_qty") @db.Decimal(18, 4)
+  plannedStart DateTime?      @map("planned_start") @db.Date
+  plannedEnd  DateTime?       @map("planned_end") @db.Date
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  bom       Bom                @relation(fields: [bomId], references: [id], onDelete: Restrict)
+  materials WorkOrderMaterial[]
+  outputs   WorkOrderOutput[]
+
+  @@index([bomId])
+  @@index([status])
+  @@map("work_orders")
+}
+
+model WorkOrderMaterial {
+  id          String  @id @default(cuid())
+  workOrderId String  @map("work_order_id")
+  productId   String  @map("product_id")
+  batchId     String? @map("batch_id")
+  plannedQty  Decimal @map("planned_qty") @db.Decimal(18, 4)
+  actualQty   Decimal @default(0) @map("actual_qty") @db.Decimal(18, 4)
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+  @@map("work_order_materials")
+}
+
+model WorkOrderOutput {
+  id          String  @id @default(cuid())
+  workOrderId String  @map("work_order_id")
+  productId   String  @map("product_id")
+  batchNumber String? @map("batch_number")
+  quantity    Decimal @db.Decimal(18, 4)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+  @@map("work_order_outputs")
+}
+
+// =====================================================================
+// GROUP 7 — الجودة والالتزام / Quality
+// =====================================================================
+
+model QcSpec {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  code      String   @unique
+  version   String   @default("1.0")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  parameters QcParameter[]
+  tests      QcTest[]
+
+  @@index([productId])
+  @@map("qc_specs")
+}
+
+model QcParameter {
+  id        String  @id @default(cuid())
+  specId    String  @map("spec_id")
+  nameAr    String  @map("name_ar")
+  method    String?
+  unit      String?
+  minValue  Decimal? @map("min_value") @db.Decimal(18, 4)
+  maxValue  Decimal? @map("max_value") @db.Decimal(18, 4)
+  targetValue String? @map("target_value")
+
+  spec QcSpec @relation(fields: [specId], references: [id], onDelete: Cascade)
+
+  @@index([specId])
+  @@map("qc_parameters")
+}
+
+model QcTest {
+  id        String     @id @default(cuid())
+  testNumber String    @unique @map("test_number")
+  specId    String?    @map("spec_id")
+  batchId   String?    @map("batch_id")
+  productId String     @map("product_id")
+  type      QcTestType @default(IN_PROCESS)
+  status    QcTestStatus @default(DRAFT)
+  testedById String?   @map("tested_by_id")
+  testedAt  DateTime?  @map("tested_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  spec    QcSpec?          @relation(fields: [specId], references: [id], onDelete: SetNull)
+  results QcTestResult[]
+
+  @@index([batchId])
+  @@index([status])
+  @@map("qc_tests")
+}
+
+model QcTestResult {
+  id         String  @id @default(cuid())
+  testId     String  @map("test_id")
+  parameterId String @map("parameter_id")
+  value      String
+  passed     Boolean @default(false)
+  note       String?
+
+  test QcTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@index([testId])
+  @@map("qc_test_results")
+}
+
+model BatchRelease {
+  id         String           @id @default(cuid())
+  batchId    String           @map("batch_id")
+  decision   BatchReleaseStatus  @default(PENDING)
+  decidedById String?         @map("decided_by_id")
+  decidedAt  DateTime?        @map("decided_at")
+  note       String?
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  @@index([batchId])
+  @@map("batch_releases")
+}
+
+model QmsProcedure {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  titleAr   String   @map("title_ar")
+  version   String   @default("1.0")
+  ownerId   String?  @map("owner_id")
+  effectiveAt DateTime? @map("effective_at") @db.Date
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("qms_procedures")
+}
+
+model Deviation {
+  id          String           @id @default(cuid())
+  deviationNumber String       @unique @map("deviation_number")
+  titleAr     String           @map("title_ar")
+  description String?
+  severity    Severity         @default(MINOR)
+  status      DeviationStatus  @default(OPEN)
+  batchId     String?          @map("batch_id")
+  reportedById String          @map("reported_by_id")
+  occurredAt  DateTime         @map("occurred_at")
+  closedAt    DateTime?        @map("closed_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  capas Capa[]
+
+  @@index([status])
+  @@index([batchId])
+  @@map("deviations")
+}
+
+model Capa {
+  id           String     @id @default(cuid())
+  capaNumber   String     @unique @map("capa_number")
+  type         CapaType   @default(CORRECTIVE)
+  deviationId  String?    @map("deviation_id")
+  complaintId  String?    @map("complaint_id")
+  description  String
+  rootCause    String?    @map("root_cause")
+  actionPlan   String?    @map("action_plan")
+  status       CapaStatus @default(OPEN)
+  ownerId      String?    @map("owner_id")
+  dueDate      DateTime?  @map("due_date") @db.Date
+  closedAt     DateTime?  @map("closed_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  deviation Deviation? @relation(fields: [deviationId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("capas")
+}
+
+model Complaint {
+  id              String            @id @default(cuid())
+  complaintNumber String            @unique @map("complaint_number")
+  clientId        String?           @map("client_id")
+  batchId         String?           @map("batch_id")
+  productId       String?           @map("product_id")
+  description     String
+  severity        Severity          @default(MINOR)
+  status          ComplaintStatus   @default(NEW)
+  receivedAt      DateTime          @map("received_at")
+  closedAt        DateTime?         @map("closed_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("complaints")
+}
+
+model InternalAudit {
+  id          String   @id @default(cuid())
+  auditNumber String   @unique @map("audit_number")
+  scope       String
+  auditorId   String?  @map("auditor_id")
+  plannedAt   DateTime @map("planned_at") @db.Date
+  performedAt DateTime? @map("performed_at") @db.Date
+  findings    String?
+  status      String   @default("planned")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("internal_audits")
+}
+
+model RegulatoryBody {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  country  String?
+  isActive Boolean @default(true) @map("is_active")
+
+  registrations Registration[]
+
+  @@map("regulatory_bodies")
+}
+
+model Registration {
+  id          String    @id @default(cuid())
+  bodyId      String    @map("body_id")
+  productId   String    @map("product_id")
+  registrationNo String @map("registration_no")
+  grantedAt   DateTime? @map("granted_at") @db.Date
+  expiresAt   DateTime? @map("expires_at") @db.Date
+  status      String    @default("active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  body      RegulatoryBody        @relation(fields: [bodyId], references: [id], onDelete: Restrict)
+  documents RegistrationDocument[]
+  renewals  RegistrationRenewal[]
+
+  @@unique([bodyId, registrationNo])
+  @@index([expiresAt])
+  @@map("registrations")
+}
+
+model RegistrationDocument {
+  id             String   @id @default(cuid())
+  registrationId String   @map("registration_id")
+  fileName       String   @map("file_name")
+  fileUrl        String   @map("file_url")
+  uploadedAt     DateTime @default(now()) @map("uploaded_at")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId])
+  @@map("registration_documents")
+}
+
+model RegistrationRenewal {
+  id             String    @id @default(cuid())
+  registrationId String    @map("registration_id")
+  dueDate        DateTime  @map("due_date") @db.Date
+  submittedAt    DateTime? @map("submitted_at") @db.Date
+  approvedAt     DateTime? @map("approved_at") @db.Date
+  status         String    @default("pending")
+
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId])
+  @@index([dueDate])
+  @@map("registration_renewals")
+}
+
+model ControlledDocument {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  titleAr   String   @map("title_ar")
+  category  String?
+  ownerId   String?  @map("owner_id")
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  revisions     DocumentRevision[]
+  distributions DocumentDistribution[]
+
+  @@map("controlled_documents")
+}
+
+model DocumentRevision {
+  id          String    @id @default(cuid())
+  documentId  String    @map("document_id")
+  revisionNo  String    @map("revision_no")
+  fileUrl     String?   @map("file_url")
+  changeNote  String?   @map("change_note")
+  approvedById String?  @map("approved_by_id")
+  effectiveAt DateTime? @map("effective_at") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  document ControlledDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, revisionNo])
+  @@map("document_revisions")
+}
+
+model DocumentDistribution {
+  id         String   @id @default(cuid())
+  documentId String   @map("document_id")
+  departmentId String? @map("department_id")
+  userId     String?  @map("user_id")
+  distributedAt DateTime @default(now()) @map("distributed_at")
+
+  document   ControlledDocument      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  acks       DocumentAcknowledgement[]
+
+  @@index([documentId])
+  @@map("document_distributions")
+}
+
+model DocumentAcknowledgement {
+  id             String    @id @default(cuid())
+  distributionId String    @map("distribution_id")
+  userId         String    @map("user_id")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+
+  distribution DocumentDistribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+
+  @@unique([distributionId, userId])
+  @@map("document_acknowledgements")
+}
+
+// =====================================================================
+// GROUP 8 — المنتجات والاستوديو الإبداعي / Products & Creative Studio
+// =====================================================================
+
+model ProductCategory {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  parentId String? @map("parent_id")
+  sortOrder Int    @default(0) @map("sort_order")
+  isActive Boolean @default(true) @map("is_active")
+
+  parent   ProductCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children ProductCategory[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@map("product_categories")
+}
+
+model ProductUnit {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  nameAr    String  @map("name_ar")
+  baseUnitId String? @map("base_unit_id")
+  factor    Decimal @default(1) @db.Decimal(18, 6)
+
+  products Product[]
+
+  @@map("product_units")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  sku         String        @unique
+  nameAr      String        @map("name_ar")
+  nameEn      String?       @map("name_en")
+  categoryId  String?       @map("category_id")
+  unitId      String?       @map("unit_id")
+  barcode     String?       @unique
+  brandId     String?       @map("brand_id")
+  type        ProductType   @default(FINISHED)
+  status      ProductStatus @default(ACTIVE)
+  description String?
+  isSellable  Boolean       @default(true) @map("is_sellable")
+  isPurchasable Boolean     @default(true) @map("is_purchasable")
+  taxRate     Decimal       @default(0) @map("tax_rate") @db.Decimal(9, 4)
+  minStock    Decimal       @default(0) @map("min_stock") @db.Decimal(18, 4)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  category   ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  unit       ProductUnit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  prices     ProductPrice[]
+  barcodes   ProductBarcode[]
+  media      ProductMedia[]
+  documents  ProductDocument[]
+  attributes ProductAttributeValue[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([type])
+  @@map("products")
+}
+
+model ProductPrice {
+  id          String   @id @default(cuid())
+  productId   String   @map("product_id")
+  priceListId String   @map("price_list_id")
+  price       Decimal  @db.Decimal(18, 4)
+  minQty      Decimal  @default(1) @map("min_qty") @db.Decimal(18, 4)
+  validFrom   DateTime? @map("valid_from") @db.Date
+  validTo     DateTime? @map("valid_to") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  priceList PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, priceListId, minQty])
+  @@index([priceListId])
+  @@map("product_prices")
+}
+
+model ProductBarcode {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  barcode   String  @unique
+  packSize  Decimal @default(1) @map("pack_size") @db.Decimal(18, 4)
+  unitId    String? @map("unit_id")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_barcodes")
+}
+
+model ProductAttribute {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  dataType String  @default("text") @map("data_type")
+
+  values ProductAttributeValue[]
+
+  @@map("product_attributes")
+}
+
+model ProductAttributeValue {
+  id          String  @id @default(cuid())
+  productId   String  @map("product_id")
+  attributeId String  @map("attribute_id")
+  value       String
+
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute ProductAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, attributeId])
+  @@map("product_attribute_values")
+}
+
+model ProductMedia {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  type      String  @default("image")
+  fileUrl   String  @map("file_url")
+  sortOrder Int     @default(0) @map("sort_order")
+  altText   String? @map("alt_text")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_media")
+}
+
+model ProductDocument {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  docType   String   @map("doc_type")
+  fileName  String   @map("file_name")
+  fileUrl   String   @map("file_url")
+  expiresAt DateTime? @map("expires_at") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_documents")
+}
+
+model Brochure {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  titleAr     String        @map("title_ar")
+  productId   String?       @map("product_id")
+  status      BrochureStatus @default(DRAFT)
+  currentVersion String?    @map("current_version")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  versions BrochureVersion[]
+
+  @@index([productId])
+  @@map("brochures")
+}
+
+model BrochureVersion {
+  id         String   @id @default(cuid())
+  brochureId String   @map("brochure_id")
+  version    String
+  fileUrl    String?  @map("file_url")
+  approvedById String? @map("approved_by_id")
+  publishedAt DateTime? @map("published_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  brochure Brochure @relation(fields: [brochureId], references: [id], onDelete: Cascade)
+
+  @@unique([brochureId, version])
+  @@map("brochure_versions")
+}
+
+model MarketingMaterial {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  titleAr   String   @map("title_ar")
+  type      String   @default("print")
+  fileUrl   String?  @map("file_url")
+  status    String   @default("draft")
+  ownerId   String?  @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("marketing_materials")
+}
+
+model AssetCollection {
+  id       String  @id @default(cuid())
+  nameAr   String  @map("name_ar")
+  parentId String? @map("parent_id")
+
+  parent AssetCollection?  @relation("CollectionTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children AssetCollection[] @relation("CollectionTree")
+  assets   BrandAsset[]
+
+  @@index([parentId])
+  @@map("asset_collections")
+}
+
+model BrandAsset {
+  id           String   @id @default(cuid())
+  collectionId String?  @map("collection_id")
+  nameAr       String   @map("name_ar")
+  type         String   @default("image")
+  fileUrl      String   @map("file_url")
+  mimeType     String?  @map("mime_type")
+  width        Int?
+  height       Int?
+  tags         String?
+  uploadedById String?  @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  collection AssetCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  @@index([collectionId])
+  @@map("brand_assets")
+}
+
+model DesignRequest {
+  id          String              @id @default(cuid())
+  requestNumber String            @unique @map("request_number")
+  titleAr     String              @map("title_ar")
+  brief       String?
+  type        String              @default("design")
+  priority    TicketPriority            @default(NORMAL)
+  status      DesignRequestStatus @default(DRAFT)
+  requesterId String              @map("requester_id")
+  assigneeId  String?             @map("assignee_id")
+  dueDate     DateTime?           @map("due_date") @db.Date
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  comments    DesignRequestComment[]
+  deliverables DesignDeliverable[]
+  approvals   CreativeApproval[]
+
+  @@index([status])
+  @@index([assigneeId])
+  @@map("design_requests")
+}
+
+model DesignRequestComment {
+  id        String   @id @default(cuid())
+  requestId String   @map("request_id")
+  authorId  String   @map("author_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  request DesignRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("design_request_comments")
+}
+
+model DesignDeliverable {
+  id          String   @id @default(cuid())
+  requestId   String   @map("request_id")
+  version     Int      @default(1)
+  fileUrl     String   @map("file_url")
+  fileType    String?  @map("file_type")
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  request DesignRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("design_deliverables")
+}
+
+model CreativeApproval {
+  id            String         @id @default(cuid())
+  requestId     String         @map("request_id")
+  deliverableId String?        @map("deliverable_id")
+  reviewerId    String         @map("reviewer_id")
+  decision      ApprovalStatus @default(PENDING)
+  comment       String?
+  decidedAt     DateTime?      @map("decided_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  request DesignRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("creative_approvals")
+}
+
+// =====================================================================
+// GROUP 9 — القنوات الرقمية والتكاملات / Digital & Integrations
+// =====================================================================
+
+model StoreProduct {
+  id         String   @id @default(cuid())
+  productId  String   @map("product_id")
+  externalId String?  @map("external_id")
+  slug       String   @unique
+  price      Decimal  @db.Decimal(18, 4)
+  isPublished Boolean @default(false) @map("is_published")
+  stockQty   Decimal  @default(0) @map("stock_qty") @db.Decimal(18, 4)
+  syncedAt   DateTime? @map("synced_at")
+
+  @@index([productId])
+  @@map("store_products")
+}
+
+model StoreCustomer {
+  id         String   @id @default(cuid())
+  externalId String?  @unique @map("external_id")
+  fullName   String   @map("full_name")
+  phone      String?
+  email      String?
+  city       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  orders StoreOrder[]
+
+  @@map("store_customers")
+}
+
+model StoreOrder {
+  id            String     @id @default(cuid())
+  orderNumber   String     @unique @map("order_number")
+  storeCustomerId String?  @map("store_customer_id")
+  status        StoreOrderStatus @default(NEW)
+  channel       String     @default("web")
+  subtotal      Decimal    @default(0) @db.Decimal(18, 4)
+  shipping      Decimal    @default(0) @db.Decimal(18, 4)
+  total         Decimal    @default(0) @db.Decimal(18, 4)
+  shippingAddress String?  @map("shipping_address")
+  placedAt      DateTime   @default(now()) @map("placed_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  customer StoreCustomer?    @relation(fields: [storeCustomerId], references: [id], onDelete: SetNull)
+  items    StoreOrderItem[]
+
+  @@index([status])
+  @@index([placedAt])
+  @@map("store_orders")
+}
+
+model StoreOrderItem {
+  id        String  @id @default(cuid())
+  orderId   String  @map("order_id")
+  productId String  @map("product_id")
+  quantity  Decimal @db.Decimal(18, 4)
+  unitPrice Decimal @map("unit_price") @db.Decimal(18, 4)
+  lineTotal Decimal @map("line_total") @db.Decimal(18, 4)
+
+  order StoreOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("store_order_items")
+}
+
+model SyncJob {
+  id         String    @id @default(cuid())
+  name       String
+  direction  String    @default("pull")
+  status     String    @default("idle")
+  lastRunAt  DateTime? @map("last_run_at")
+  nextRunAt  DateTime? @map("next_run_at")
+  lastError  String?   @map("last_error")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("sync_jobs")
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  keyHash    String    @unique @map("key_hash")
+  scopes     String?
+  lastUsedAt DateTime? @map("last_used_at")
+  expiresAt  DateTime? @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("api_keys")
+}
+
+model WebhookEndpoint {
+  id        String   @id @default(cuid())
+  url       String
+  events    String
+  secret    String?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  deliveries WebhookDelivery[]
+
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id           String    @id @default(cuid())
+  endpointId   String    @map("endpoint_id")
+  event        String
+  payload      String?
+  responseCode Int?      @map("response_code")
+  attempts     Int       @default(0)
+  status       String    @default("pending")
+  deliveredAt  DateTime? @map("delivered_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([endpointId])
+  @@index([status])
+  @@map("webhook_deliveries")
+}
+
+model IntegrationLog {
+  id         String   @id @default(cuid())
+  integration String
+  direction  String
+  method     String?
+  path       String?
+  statusCode Int?     @map("status_code")
+  durationMs Int?     @map("duration_ms")
+  message    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([integration, createdAt])
+  @@map("integration_logs")
+}
+
+// =====================================================================
+// GROUP 10 — تقنية المعلومات / IT
+// =====================================================================
+
+model TicketCategory {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  parentId String? @map("parent_id")
+  sortOrder Int    @default(0) @map("sort_order")
+
+  parent   TicketCategory?  @relation("TicketCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children TicketCategory[] @relation("TicketCategoryTree")
+  tickets  Ticket[]
+
+  @@index([parentId])
+  @@map("ticket_categories")
+}
+
+model SlaPolicy {
+  id             String  @id @default(cuid())
+  nameAr         String  @map("name_ar")
+  priority       TicketPriority @default(NORMAL)
+  responseMinutes Int    @map("response_minutes")
+  resolveMinutes Int     @map("resolve_minutes")
+
+  tickets Ticket[]
+
+  @@map("sla_policies")
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  ticketNumber String      @unique @map("ticket_number")
+  subject     String
+  description String?
+  categoryId  String?      @map("category_id")
+  priority    TicketPriority     @default(NORMAL)
+  status      TicketStatus @default(OPEN)
+  requesterId String       @map("requester_id")
+  assigneeId  String?      @map("assignee_id")
+  slaPolicyId String?      @map("sla_policy_id")
+  branchId    String?      @map("branch_id")
+  dueAt       DateTime?    @map("due_at")
+  resolvedAt  DateTime?    @map("resolved_at")
+  closedAt    DateTime?    @map("closed_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  category  TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  slaPolicy SlaPolicy?      @relation(fields: [slaPolicyId], references: [id], onDelete: SetNull)
+  requester User            @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  assignee  User?           @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages  TicketMessage[]
+
+  @@index([status])
+  @@index([assigneeId])
+  @@index([requesterId])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String   @map("ticket_id")
+  authorId  String   @map("author_id")
+  body      String
+  isInternal Boolean @default(false) @map("is_internal")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("ticket_messages")
+}
+
+model ItAsset {
+  id          String    @id @default(cuid())
+  assetTag    String    @unique @map("asset_tag")
+  name        String
+  type        String    @default("laptop")
+  serialNo    String?   @map("serial_no")
+  brand       String?
+  model       String?
+  branchId    String?   @map("branch_id")
+  status      String    @default("in_use")
+  purchasedAt DateTime? @map("purchased_at") @db.Date
+  warrantyEnd DateTime? @map("warranty_end") @db.Date
+  cost        Decimal?  @db.Decimal(18, 4)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  assignments AssetAssignment[]
+
+  @@index([status])
+  @@map("it_assets")
+}
+
+model AssetAssignment {
+  id         String    @id @default(cuid())
+  assetId    String    @map("asset_id")
+  employeeId String    @map("employee_id")
+  assignedAt DateTime  @default(now()) @map("assigned_at")
+  returnedAt DateTime? @map("returned_at")
+  note       String?
+
+  asset ItAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([employeeId])
+  @@map("asset_assignments")
+}
+
+model SoftwareLicense {
+  id         String    @id @default(cuid())
+  name       String
+  vendor     String?
+  seats      Int       @default(1)
+  cost       Decimal   @default(0) @db.Decimal(18, 4)
+  billingCycle String  @default("annual") @map("billing_cycle")
+  startsAt   DateTime? @map("starts_at") @db.Date
+  expiresAt  DateTime? @map("expires_at") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  licenseSeats LicenseSeat[]
+
+  @@map("software_licenses")
+}
+
+model LicenseSeat {
+  id         String    @id @default(cuid())
+  licenseId  String    @map("license_id")
+  userId     String    @map("user_id")
+  assignedAt DateTime  @default(now()) @map("assigned_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  license SoftwareLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@index([licenseId])
+  @@map("license_seats")
+}
+
+model ItRequest {
+  id          String   @id @default(cuid())
+  requestNumber String @unique @map("request_number")
+  requesterId String   @map("requester_id")
+  type        String   @default("access")
+  details     String?
+  status      String   @default("pending")
+  neededBy    DateTime? @map("needed_by") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@map("it_requests")
+}
+
+model KbCategory {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  nameAr   String  @map("name_ar")
+  parentId String? @map("parent_id")
+
+  parent   KbCategory?  @relation("KbCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children KbCategory[] @relation("KbCategoryTree")
+  articles KbArticle[]
+
+  @@index([parentId])
+  @@map("kb_categories")
+}
+
+model KbArticle {
+  id         String    @id @default(cuid())
+  categoryId String?   @map("category_id")
+  titleAr    String    @map("title_ar")
+  body       String
+  status     String    @default("draft")
+  authorId   String    @map("author_id")
+  views      Int       @default(0)
+  publishedAt DateTime? @map("published_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  category KbCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  feedback KbFeedback[]
+
+  @@index([categoryId])
+  @@map("kb_articles")
+}
+
+model KbFeedback {
+  id        String   @id @default(cuid())
+  articleId String   @map("article_id")
+  userId    String   @map("user_id")
+  helpful   Boolean
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  article KbArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
+  @@map("kb_feedback")
+}
+
+// =====================================================================
+// GROUP 11 — التحليلات ومؤشرات الأداء / BI & Analytics
+// =====================================================================
+
+model Kpi {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  nameAr      String   @map("name_ar")
+  module      String?
+  unit        String?
+  direction   String   @default("up")
+  formula     String?
+  ownerId     String?  @map("owner_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  targets   KpiTarget[]
+  snapshots KpiSnapshot[]
+
+  @@map("kpis")
+}
+
+model KpiTarget {
+  id        String   @id @default(cuid())
+  kpiId     String   @map("kpi_id")
+  periodType String  @default("month") @map("period_type")
+  periodFrom DateTime @map("period_from") @db.Date
+  periodTo  DateTime @map("period_to") @db.Date
+  target    Decimal  @db.Decimal(18, 4)
+  branchId  String?  @map("branch_id")
+
+  kpi Kpi @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+
+  @@index([kpiId])
+  @@map("kpi_targets")
+}
+
+model KpiSnapshot {
+  id        String   @id @default(cuid())
+  kpiId     String   @map("kpi_id")
+  snapshotDate DateTime @map("snapshot_date") @db.Date
+  value     Decimal  @db.Decimal(18, 4)
+  branchId  String?  @map("branch_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  kpi Kpi @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+
+  @@unique([kpiId, snapshotDate, branchId])
+  @@index([kpiId])
+  @@map("kpi_snapshots")
+}
+
+// =====================================================================
+// ENUMS — إضافات الجودة والمنتجات / Quality & Product enums
+// =====================================================================
+
+enum Severity {
+  MINOR
+  MAJOR
+  CRITICAL
+}
+
+enum DeviationStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+enum CapaType {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum CapaStatus {
+  OPEN
+  IN_PROGRESS
+  PENDING_VERIFICATION
+  CLOSED
+  CANCELLED
+}
+
+enum ComplaintStatus {
+  NEW
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+enum ProductType {
+  FINISHED
+  RAW
+  PACKAGING
+  SERVICE
+  CONSUMABLE
+}
+
+enum QcTestType {
+  INCOMING
+  IN_PROCESS
+  FINISHED_PRODUCT
+  STABILITY
+}
