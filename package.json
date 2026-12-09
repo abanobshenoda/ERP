@@ -9,15 +9,20 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run apps/web:dev & bun run apps/api:dev",
-    "build": "bun run packages/types:build && bun run packages/ui:build && bun run apps/api:build && bun run apps/web:build",
-    "lint": "bun run packages/types:lint && bun run packages/ui:lint && bun run apps/api:lint && bun run apps/web:lint",
-    "typecheck": "bun run packages/types:typecheck && bun run packages/ui:typecheck && bun run apps/api:typecheck && bun run apps/web:typecheck",
-    "test": "bun run packages/types:test && bun run packages/ui:test && bun run apps/api:test && bun run apps/web:test",
+    "dev": "bun run --filter apps/web dev & bun run --filter apps/api dev",
+    "build": "bun run --filter @bme/types build && bun run --filter @bme/ui build && bun run --filter bme-api build && bun run --filter bme-web build",
+    "lint": "bun run --filter @bme/types lint && bun run --filter @bme/ui lint && bun run --filter bme-api lint && bun run --filter bme-web lint",
+    "typecheck": "bun run --filter @bme/types typecheck && bun run --filter @bme/ui typecheck && bun run --filter bme-api typecheck && bun run --filter bme-web typecheck",
+    "test": "bun run --filter @bme/types test && bun run --filter @bme/ui test && bun run --filter bme-api test && bun run --filter bme-web test",
     "clean": "rm -rf **/.turbo node_modules .next */node_modules */dist */build */.next"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
-    "eslint": "^8.0.0"
+    "@typescript-eslint/eslint-plugin": "7.18.0",
+    "@typescript-eslint/parser": "7.18.0",
+    "eslint": "8.57.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "prettier": "^3.10.2",
+    "typescript": "^5.0.0"
   }
 }

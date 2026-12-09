@@ -7,7 +7,8 @@
   "scripts": {
     "build": "bun run tsc -p tsconfig.json --outDir dist",
     "typecheck": "bun run tsc -p tsconfig.json --noEmit",
-    "lint": "bun run eslint src --ext .ts,.tsx"
+    "lint": "bun run eslint src --ext .ts,.tsx",
+    "test": "bun test"
   },
   "devDependencies": {
     "typescript": "^5.0.0",

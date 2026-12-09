@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, OpenAPIObject } from '@nestjs/swagger';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
@@ -19,13 +19,15 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
 
-  const document: OpenAPIObject = OpenAPIObject.createFromConfig(configSwagger);
+  const document = SwaggerModule.createDocument(app, configSwagger);
+  SwaggerModule.setup('docs', app, document);
+
   app.enableCors();
 
-  app.listen(port, () => {
+  await app.listen(port, () => {
     console.log(`BME ERP API is running on: http://localhost:${port}`);
     console.log(`Swagger UI: http://localhost:${port}/docs`);
   });
 }
 
-bootstrap();
+void bootstrap();

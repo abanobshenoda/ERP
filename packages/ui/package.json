@@ -5,9 +5,10 @@
   "types": "dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsc -p tsconfig.json --outDir dist",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src --ext .ts,.tsx"
+    "build": "bun run tsc -p tsconfig.json --outDir dist",
+    "typecheck": "bun run tsc -p tsconfig.json --noEmit",
+    "lint": "bun run eslint src --ext .ts,.tsx",
+    "test": "bun test"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
