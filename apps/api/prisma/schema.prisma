@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+  PENDING
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  mobile       String?    @unique
+  fullNameAr   String     @map("full_name_ar")
+  fullNameEn   String?    @map("full_name_en")
+  passwordHash String     @map("password_hash")
+  status       UserStatus @default(ACTIVE)
+  locale       String     @default("ar")
+  avatarUrl    String?    @map("avatar_url")
+  twoFactorOn  Boolean    @default(false) @map("two_factor_on")
+  lastLoginAt  DateTime?  @map("last_login_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  deletedAt    DateTime?  @map("deleted_at")
+
+  @@index([status])
+  @@map("users")
+}

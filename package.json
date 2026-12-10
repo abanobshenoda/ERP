@@ -14,6 +14,10 @@
     "lint": "bun run --filter @bme/types lint && bun run --filter @bme/ui lint && bun run --filter bme-api lint && bun run --filter bme-web lint",
     "typecheck": "bun run --filter @bme/types typecheck && bun run --filter @bme/ui typecheck && bun run --filter bme-api typecheck && bun run --filter bme-web typecheck",
     "test": "bun run --filter @bme/types test && bun run --filter @bme/ui test && bun run --filter bme-api test && bun run --filter bme-web test",
+    "prisma:generate": "bun run --filter bme-api prisma:generate",
+    "prisma:migrate": "bun run --filter bme-api prisma:migrate",
+    "prisma:studio": "bun run --filter bme-api prisma:studio",
+    "prisma:seed": "bun run --filter bme-api prisma:seed",
     "clean": "rm -rf **/.turbo node_modules .next */node_modules */dist */build */.next"
   },
   "devDependencies": {
