@@ -19,7 +19,14 @@ export class HealthController {
     schema: {
       type: 'object',
       properties: {
-        status: { type: 'string', example: 'ok' },
+        success: { type: 'boolean', example: true },
+        data: {
+          type: 'object',
+          properties: {
+            status: { type: 'string', example: 'ok' },
+            timestamp: { type: 'string', format: 'date-time' },
+          },
+        },
         timestamp: { type: 'string', format: 'date-time' },
       },
     },
