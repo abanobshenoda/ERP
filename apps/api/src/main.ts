@@ -1,33 +1,51 @@
-import { NestFactory } from '@nestjs/core';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
+import type { EnvConfig } from './config/env.schema';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
+  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
 
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+  const configService = app.get<ConfigService<EnvConfig, true>>(ConfigService);
+  const port = configService.get('PORT', { infer: true });
+  const rawCorsOrigin = configService.get('CORS_ORIGIN', { infer: true });
+  const corsOrigins = rawCorsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
-  const config = app.get(ConfigService);
-  const port = config.get<number>('PORT') || 4000;
+  app.use(helmet());
+  app.enableCors({
+    origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
+  app.setGlobalPrefix('api/v1');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    })
+  );
 
-  const configSwagger = new DocumentBuilder()
+  const swaggerConfig = new DocumentBuilder()
     .setTitle('BME ERP API')
     .setDescription('The BME ERP API description')
     .setVersion('1.0')
     .addBearerAuth()
     .build();
 
-  const document = SwaggerModule.createDocument(app, configSwagger);
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, document);
 
-  app.enableCors();
-
-  await app.listen(port, () => {
-    console.log(`BME ERP API is running on: http://localhost:${port}`);
-    console.log(`Swagger UI: http://localhost:${port}/docs`);
-  });
+  await app.listen(port);
+  logger.log(`BME ERP API is running on: http://localhost:${port}/api/v1`);
+  logger.log(`Swagger UI: http://localhost:${port}/docs`);
 }
 
 void bootstrap();
