@@ -6,13 +6,13 @@
     "dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main.js",
-    "lint": "eslint 'src/**/*.ts' --fix",
+    "lint": "eslint 'src/**/*.ts' 'prisma/**/*.ts' --fix",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun test",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio",
-    "prisma:seed": "prisma db seed"
+    "prisma:generate": "bun --env-file=../../.env ./node_modules/.bin/prisma generate",
+    "prisma:migrate": "bun --env-file=../../.env ./node_modules/.bin/prisma migrate dev",
+    "prisma:studio": "bun --env-file=../../.env ./node_modules/.bin/prisma studio",
+    "prisma:seed": "bun --env-file=../../.env ./node_modules/.bin/prisma db seed"
   },
   "prisma": {
     "schema": "prisma/schema.prisma",

@@ -36,12 +36,16 @@ async function main(): Promise<void> {
   logger.log(`Seeded admin user: ${admin.email} (${admin.id})`);
 }
 
-main()
-  .catch((error: unknown) => {
+async function runSeed(): Promise<void> {
+  try {
+    await main();
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     logger.error(`Database seed failed: ${message}`);
     process.exitCode = 1;
-  })
-  .finally(async () => {
+  } finally {
     await prisma.$disconnect();
-  });
+  }
+}
+
+void runSeed();
