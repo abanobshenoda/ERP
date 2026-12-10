@@ -41,6 +41,7 @@ tmp/
 temp/
 .cache/
 .turbo/
+~$*
 
 # Docker
 docker-compose.override.yml
