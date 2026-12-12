@@ -1,8 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, Button, Badge, Input } from '@bme/ui';
-import { Plus, Edit, Trash2, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  Button,
+  Badge,
+  Input,
+} from '@bme/ui';
+import { Plus, Trash2, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export default function DesignPage() {
   const t = useTranslations('design');
@@ -21,15 +30,23 @@ export default function DesignPage() {
           <CardContent className="space-y-6">
             <div className="flex flex-wrap gap-4">
               <h3 className="text-sm font-medium text-muted-foreground w-full">Variants</h3>
-              <Button variant="default"><Plus className="mr-2 h-4 w-4" />{t('buttons.default')}</Button>
-              <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" />{t('buttons.destructive')}</Button>
+              <Button variant="default">
+                <Plus className="mr-2 h-4 w-4" />
+                {t('buttons.default')}
+              </Button>
+              <Button variant="destructive">
+                <Trash2 className="mr-2 h-4 w-4" />
+                {t('buttons.destructive')}
+              </Button>
             </div>
             <div className="flex flex-wrap gap-4">
               <h3 className="text-sm font-medium text-muted-foreground w-full">Sizes</h3>
               <Button size="sm">{t('buttons.sm')}</Button>
               <Button size="default">{t('buttons.default')}</Button>
               <Button size="lg">{t('buttons.lg')}</Button>
-              <Button size="icon"><Plus className="h-4 w-4" /></Button>
+              <Button size="icon">
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -57,8 +74,12 @@ export default function DesignPage() {
               <Badge variant="secondary">Secondary</Badge>
               <Badge variant="destructive">Destructive</Badge>
               <Badge variant="outline">Outline</Badge>
-              <Badge variant="success"><CheckCircle className="mr-1 h-3 w-3" /> Approved</Badge>
-              <Badge variant="warning"><AlertTriangle className="mr-1 h-3 w-3" /> Pending</Badge>
+              <Badge variant="success">
+                <CheckCircle className="mr-1 h-3 w-3" /> Approved
+              </Badge>
+              <Badge variant="warning">
+                <AlertTriangle className="mr-1 h-3 w-3" /> Pending
+              </Badge>
             </div>
           </CardContent>
         </Card>
@@ -77,7 +98,9 @@ export default function DesignPage() {
               <p className="text-muted-foreground">{t('card.example1.content')}</p>
             </CardContent>
             <CardContent>
-              <Button variant="outline" size="sm">{t('card.action')}</Button>
+              <Button variant="outline" size="sm">
+                {t('card.action')}
+              </Button>
             </CardContent>
           </Card>
           <Card>
@@ -89,7 +112,9 @@ export default function DesignPage() {
               <p className="text-muted-foreground">{t('card.example2.content')}</p>
             </CardContent>
             <CardContent>
-              <Button variant="outline" size="sm">{t('card.action')}</Button>
+              <Button variant="outline" size="sm">
+                {t('card.action')}
+              </Button>
             </CardContent>
           </Card>
           <Card>
@@ -101,7 +126,9 @@ export default function DesignPage() {
               <p className="text-muted-foreground">{t('card.example3.content')}</p>
             </CardContent>
             <CardContent>
-              <Button variant="outline" size="sm">{t('card.action')}</Button>
+              <Button variant="outline" size="sm">
+                {t('card.action')}
+              </Button>
             </CardContent>
           </Card>
         </div>

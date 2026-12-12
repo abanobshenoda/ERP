@@ -4,48 +4,81 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 210 100% 25%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 210 100% 25%;
-    --radius: 0.5rem;
+    /* Color palette from Designs/bme_erp_dashboard */
+    --background: 247 247 247; /* #F7F7F7 */
+    --foreground: 31 41 55; /* #1F2937 */
+    --card: 255 255 255; /* #FFFFFF */
+    --card-foreground: 31 41 55; /* #1F2937 */
+    --popover: 255 255 255; /* #FFFFFF */
+    --popover-foreground: 31 41 55; /* #1F2937 */
+    --primary: 1 34 75; /* #01224B */
+    --primary-foreground: 255 255 255; /* #FFFFFF */
+    --primary-hover: 1 26 58; /* #011A3A */
+    --primary-soft: 231 237 245; /* #E7EDF5 */
+    --on-primary-soft: 1 34 75; /* #01224B */
+    --accent: 31 156 248; /* #1F9CF8 */
+    --accent-foreground: 1 34 75; /* #01224B */
+    --accent-soft: 232 244 254; /* #E8F4FE */
+    --on-accent-soft: 1 34 75; /* #01224B */
+    --secondary: 247 247 247; /* #F7F7F7 */
+    --secondary-foreground: 31 41 55; /* #1F2937 */
+    --muted: 247 247 247; /* #F7F7F7 */
+    --muted-foreground: 91 102 114; /* #5B6672 */
+    --on-surface-secondary: 91 102 114; /* #5B6672 */
+    --surface-hover: 242 245 249; /* #F2F5F9 */
+    --outline: 228 231 235; /* #E4E7EB */
+    --success: 21 127 61; /* #157F3D */
+    --success-foreground: 255 255 255; /* #FFFFFF */
+    --warning: 180 83 9; /* #B45309 */
+    --warning-foreground: 255 255 255; /* #FFFFFF */
+    --destructive: 192 38 38; /* #C02626 */
+    --destructive-foreground: 255 255 255; /* #FFFFFF */
+    --destructive-soft: 254 226 226; /* #FEE2E2 */
+    --on-destructive-soft: 153 27 27; /* #991B1B */
+    --border: 228 231 235; /* #E4E7EB */
+    --input: 228 231 235; /* #E4E7EB */
+    --ring: 31 156 248; /* #1F9CF8 */
+    --radius: 0.5rem; /* 8px */
+    --radius-sm: 0.25rem; /* 4px */
+    --radius-md: 0.75rem; /* 12px */
+    --radius-lg: 1rem; /* 16px */
+    --radius-full: 9999px;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 100% 50%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 210 100% 50%;
+    --background: 31 41 55; /* #1F2937 */
+    --foreground: 247 247 247; /* #F7F7F7 */
+    --card: 45 55 72; /* #2D3748 */
+    --card-foreground: 247 247 247; /* #F7F7F7 */
+    --popover: 45 55 72; /* #2D3748 */
+    --popover-foreground: 247 247 247; /* #F7F7F7 */
+    --primary: 31 156 248; /* #1F9CF8 */
+    --primary-foreground: 1 34 75; /* #01224B */
+    --primary-hover: 59 130 246; /* #3B82F6 */
+    --primary-soft: 30 58 138; /* #1E3A8A */
+    --on-primary-soft: 219 234 254; /* #DBEAFE */
+    --accent: 31 156 248; /* #1F9CF8 */
+    --accent-foreground: 255 255 255; /* #FFFFFF */
+    --accent-soft: 30 58 138; /* #1E3A8A */
+    --on-accent-soft: 219 234 254; /* #DBEAFE */
+    --secondary: 45 55 72; /* #2D3748 */
+    --secondary-foreground: 247 247 247; /* #F7F7F7 */
+    --muted: 45 55 72; /* #2D3748 */
+    --muted-foreground: 148 163 184; /* #94A3B8 */
+    --on-surface-secondary: 148 163 184; /* #94A3B8 */
+    --surface-hover: 55 65 81; /* #374151 */
+    --outline: 75 85 99; /* #4B5563 */
+    --success: 34 197 94; /* #22C55E */
+    --success-foreground: 255 255 255; /* #FFFFFF */
+    --warning: 245 158 11; /* #F59E0B */
+    --warning-foreground: 255 255 255; /* #FFFFFF */
+    --destructive: 239 68 68; /* #EF4444 */
+    --destructive-foreground: 255 255 255; /* #FFFFFF */
+    --destructive-soft: 127 29 29; /* #7F1D1D */
+    --on-destructive-soft: 254 226 226; /* #FEE2E2 */
+    --border: 75 85 99; /* #4B5563 */
+    --input: 75 85 99; /* #4B5563 */
+    --ring: 31 156 248; /* #1F9CF8 */
   }
 }
 
@@ -54,7 +87,77 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-[rgb(var(--background))] text-[rgb(var(--foreground))];
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
   }
+}
+
+/* Font utilities matching design tokens */
+@layer utilities {
+  .font-display {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+  }
+  .font-headline {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+  }
+  .font-title {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+  }
+  .font-body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 400;
+  }
+  .font-label {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+  }
+  .font-latin {
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+/* Text size utilities matching design tokens */
+@layer utilities {
+  .text-display-sm { font-size: 2rem; line-height: 2.5rem; font-weight: 600; }
+  .text-headline-lg { font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+  .text-headline-md { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
+  .text-title-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+  .text-body-lg { font-size: 1rem; line-height: 1.5rem; font-weight: 400; }
+  .text-body-md { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+  .text-label-lg { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+  .text-label-sm { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+  .text-latin-display { font-size: 2rem; line-height: 2.5rem; font-weight: 600; }
+  .text-latin-body { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+  .text-latin-label { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+}
+
+/* Spacing utilities matching design tokens (4px base) */
+@layer utilities {
+  .space-xs { gap: 0.25rem; } /* 4px */
+  .space-sm { gap: 0.5rem; } /* 8px */
+  .space-md { gap: 1rem; } /* 16px */
+  .space-lg { gap: 1.5rem; } /* 24px */
+  .space-xl { gap: 2rem; } /* 32px */
+  .space-2xl { gap: 3rem; } /* 48px */
+  .space-3xl { gap: 4rem; } /* 64px */
+}
+
+/* Radius utilities matching design tokens */
+@layer utilities {
+  .rounded-sm { border-radius: 0.25rem; } /* 4px */
+  .rounded-base { border-radius: 0.5rem; } /* 8px */
+  .rounded-md { border-radius: 0.75rem; } /* 12px */
+  .rounded-lg { border-radius: 1rem; } /* 16px */
+  .rounded-full { border-radius: 9999px; }
+}
+
+/* Transition utilities matching design tokens */
+@layer utilities {
+  .transition-state { transition-duration: 150ms; transition-timing-function: ease-out; }
+  .transition-fade { transition-duration: 200ms; transition-timing-function: ease-out; }
+  .transition-progress { transition-duration: 1500ms; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
 }

@@ -9,8 +9,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run --filter apps/web dev & bun run --filter apps/api dev",
-    "build": "bun run --filter @bme/types build && bun run --filter @bme/ui build && bun run --filter bme-api build && bun run --filter bme-web build",
+     "dev": "bun run --parallel --filter bme-web --filter bme-api dev",
+  "build": "bun run --filter @bme/types build && bun run --filter @bme/ui build && bun run --filter bme-api build && bun run --filter bme-web build",
     "lint": "bun run --filter @bme/types lint && bun run --filter @bme/ui lint && bun run --filter bme-api lint && bun run --filter bme-web lint",
     "typecheck": "bun run --filter @bme/types typecheck && bun run --filter @bme/ui typecheck && bun run --filter bme-api typecheck && bun run --filter bme-web typecheck",
     "test": "bun run --filter @bme/types test && bun run --filter @bme/ui test && bun run --filter bme-api test && bun run --filter bme-web test",

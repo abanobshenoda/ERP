@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="overflow-x-hidden"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BME ERP — تسجيل زيارة</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#01224B',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#011A3A',
+        'primary-soft': '#E7EDF5',
+        'on-primary-soft': '#01224B',
+        'accent': '#1F9CF8',
+        'on-accent': '#01224B',
+        'accent-soft': '#E8F4FE',
+        'on-accent-soft': '#01224B',
+        'background': '#F7F7F7',
+        'on-background': '#1F2937',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'on-surface-secondary': '#5B6672',
+        'surface-hover': '#F2F5F9',
+        'outline': '#E4E7EB',
+        'success': '#157F3D',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'danger': '#C02626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'on-danger-soft': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-sm': ['32px', { lineHeight: '40px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'latin-display': ['32px', { lineHeight: '40px', fontWeight: '600' }],
+        'latin-body': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'latin-label': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'fade-in': '200ms',
+        'progress-sweep': '1500ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'fade-in': '0ms',
+        'progress-sweep': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'fade-in': 'ease-out',
+        'progress-sweep': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased overflow-x-hidden selection:bg-accent-soft selection:text-on-accent-soft">
+
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] flex flex-col bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Top Bar: Back Arrow + Title "تسجيل زيارة" + Save Icon -->
+    <header class="h-14 bg-surface border-b border-outline px-sm flex items-center justify-between gap-sm sticky top-0 z-20">
+      <button type="button" aria-label="رجوع" class="w-11 h-11 rounded flex items-center justify-center text-on-surface hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_forward</span>
+      </button>
+
+      <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">تسجيل زيارة</h1>
+
+      <button id="top-save-btn" type="button" aria-label="حفظ الزيارة" class="w-11 h-11 rounded flex items-center justify-center text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">save</span>
+      </button>
+    </header>
+
+    <!-- Compact State Preview Strip -->
+    <div class="px-md pt-sm flex items-center gap-xs overflow-x-auto" role="group" aria-label="معاينة الحالات">
+      <button type="button" data-state-pill="default" class="state-pill h-8 px-sm rounded-full font-label text-label-sm bg-primary-soft text-on-primary-soft border border-primary/20 whitespace-nowrap">افتراضي</button>
+      <button type="button" data-state-pill="checked-in" class="state-pill h-8 px-sm rounded-full font-label text-label-sm bg-surface text-on-surface-secondary border border-outline whitespace-nowrap">تم الوصول</button>
+      <button type="button" data-state-pill="gps-denied" class="state-pill h-8 px-sm rounded-full font-label text-label-sm bg-surface text-on-surface-secondary border border-outline whitespace-nowrap">GPS مرفوض</button>
+      <button type="button" data-state-pill="offline" class="state-pill h-8 px-sm rounded-full font-label text-label-sm bg-surface text-on-surface-secondary border border-outline whitespace-nowrap">غير متصل</button>
+      <button type="button" data-state-pill="saving" class="state-pill h-8 px-sm rounded-full font-label text-label-sm bg-surface text-on-surface-secondary border border-outline whitespace-nowrap">جارٍ الحفظ</button>
+    </div>
+
+    <!-- Offline State Banner -->
+    <div id="offline-banner" role="status" class="hidden mx-md mt-sm p-sm rounded-md bg-warning/15 text-on-surface border border-warning/30 flex items-center gap-sm">
+      <span class="material-symbols-outlined text-[20px] text-warning shrink-0" aria-hidden="true">cloud_off</span>
+      <span class="font-label text-label-sm">أنت غير متصل — سيتم حفظ الزيارة محلياً ومزامنتها لاحقاً.</span>
+    </div>
+
+    <!-- Main Scrollable Body -->
+    <main class="flex-1 p-md flex flex-col gap-md">
+
+      <!-- Client Card: Cairo Pharmacy -->
+      <section aria-label="بيانات العميل" class="bg-surface border border-outline rounded-md p-md flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">صيدلية العزبي — مدينة نصر</h2>
+          <span class="px-sm py-0.5 rounded-sm bg-primary-soft text-on-primary-soft font-label text-label-sm shrink-0">صيدلية</span>
+        </div>
+        <div class="flex items-center gap-xs font-body text-body-md text-on-surface-secondary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+          <span>شارع عباس العقاد، مدينة نصر — القاهرة</span>
+        </div>
+        <div class="flex items-center gap-xs font-label text-label-sm text-on-surface-secondary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
+          <span>آخر زيارة: 28 نوفمبر 2026</span>
+        </div>
+      </section>
+
+      <!-- Large Check-in Button + GPS Address -->
+      <section aria-label="تسجيل الوصول" class="flex flex-col gap-xs">
+        <button id="checkin-btn" type="button" class="w-full min-h-[48px] px-md rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span id="checkin-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">my_location</span>
+          <span id="checkin-label">تسجيل الوصول</span>
+        </button>
+
+        <!-- GPS Address (shown after check-in) -->
+        <div id="gps-address-box" class="hidden p-sm rounded bg-surface border border-outline flex items-center gap-xs font-label text-label-sm text-on-surface-secondary">
+          <span class="material-symbols-outlined text-[16px] text-success shrink-0" aria-hidden="true">pin_drop</span>
+          <span>42 شارع عباس العقاد، المنطقة الأولى، مدينة نصر، القاهرة</span>
+        </div>
+
+        <!-- GPS Permission Denied Neutral Callout + Manual Address Entry -->
+        <div id="gps-denied-box" class="hidden bg-surface border border-outline rounded-md p-md flex flex-col gap-sm">
+          <div class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-secondary shrink-0" aria-hidden="true">location_off</span>
+            <div class="flex flex-col">
+              <span class="font-label text-label-lg text-on-surface">إذن الموقع الجغرافي غير مفعّل</span>
+              <span class="font-label text-label-sm text-on-surface-secondary">يمكنك إدخال عنوان الزيارة يدوياً للمتابعة.</span>
+            </div>
+          </div>
+          <label for="manual-address" class="sr-only">العنوان اليدوي</label>
+          <input id="manual-address" type="text" placeholder="اكتب اسم الشارع والمنطقة..." class="w-full min-h-[44px] px-sm rounded bg-background text-on-surface border border-outline font-body text-body-md placeholder:text-on-surface-secondary focus:outline-none focus:ring-2 focus:ring-accent">
+        </div>
+      </section>
+
+      <!-- Outcome Chips (تم البيع, متابعة, لا يوجد اهتمام) -->
+      <section aria-label="نتيجة الزيارة" class="flex flex-col gap-xs">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">نتيجة الزيارة</span>
+        <div class="grid grid-cols-3 gap-xs" role="group" aria-label="اختر نتيجة الزيارة">
+          <button type="button" data-outcome="sold" class="outcome-chip min-h-[44px] px-xs rounded bg-primary-soft text-on-primary-soft border border-primary/30 font-label text-label-sm text-center">تم البيع</button>
+          <button type="button" data-outcome="followup" class="outcome-chip min-h-[44px] px-xs rounded bg-surface text-on-surface border border-outline hover:bg-surface-hover font-label text-label-sm text-center">متابعة</button>
+          <button type="button" data-outcome="none" class="outcome-chip min-h-[44px] px-xs rounded bg-surface text-on-surface border border-outline hover:bg-surface-hover font-label text-label-sm text-center">لا يوجد اهتمام</button>
+        </div>
+      </section>
+
+      <!-- Product Interest Selector -->
+      <section aria-label="المنتجات المطلوبة" class="flex flex-col gap-xs">
+        <label for="product-interest" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">اهتمام المنتجات</label>
+        <select id="product-interest" class="w-full min-h-[44px] ps-sm pe-xl rounded bg-surface text-on-surface border border-outline font-body text-body-md focus:outline-none focus:ring-2 focus:ring-accent">
+          <option value="amox">أموكسيسيلين 500 مجم — كبسولات</option>
+          <option value="omep">أوميبرازول 20 مجم — عبوة صيدلية</option>
+          <option value="iv">محاليل وريدية معقمة 500 مل</option>
+          <option value="vitd">فيتامين د3 — نقط فموية</option>
+        </select>
+      </section>
+
+      <!-- Notes Textarea -->
+      <section aria-label="ملاحظات الزيارة" class="flex flex-col gap-xs">
+        <label for="visit-notes" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">ملاحظات</label>
+        <textarea id="visit-notes" rows="3" placeholder="أضف تفاصيل الطلب أو موعد المتابعة القادم..." class="w-full p-sm rounded bg-surface text-on-surface border border-outline font-body text-body-md placeholder:text-on-surface-secondary focus:outline-none focus:ring-2 focus:ring-accent"></textarea>
+      </section>
+
+      <!-- Photo Strip with Two Upload Tiles -->
+      <section aria-label="صور الزيارة" class="flex flex-col gap-xs">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">صور مرفقة</span>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" class="min-h-[88px] p-sm rounded-md border-2 border-dashed border-outline bg-surface hover:bg-surface-hover flex flex-col items-center justify-center gap-xs text-on-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">add_a_photo</span>
+            <span class="font-label text-label-sm">واجهة الصيدلية</span>
+          </button>
+          <button type="button" class="min-h-[88px] p-sm rounded-md border-2 border-dashed border-outline bg-surface hover:bg-surface-hover flex flex-col items-center justify-center gap-xs text-on-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">receipt</span>
+            <span class="font-label text-label-sm">صورة الطلب / العرض</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar (44px+ Touch Targets, One-Handed) -->
+    <footer class="sticky bottom-0 z-20 bg-surface border-t border-outline p-md flex items-center gap-sm">
+      <button id="save-visit-btn" type="button" class="flex-1 min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg flex items-center justify-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <span id="save-visit-label">حفظ الزيارة</span>
+      </button>
+      <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-outline hover:bg-surface-hover font-label text-label-lg flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        إلغاء
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var isCheckedIn = false;
+      var checkinBtn = document.getElementById('checkin-btn');
+      var checkinIcon = document.getElementById('checkin-icon');
+      var checkinLabel = document.getElementById('checkin-label');
+      var gpsAddressBox = document.getElementById('gps-address-box');
+      var gpsDeniedBox = document.getElementById('gps-denied-box');
+      var offlineBanner = document.getElementById('offline-banner');
+      var saveVisitBtn = document.getElementById('save-visit-btn');
+      var saveVisitLabel = document.getElementById('save-visit-label');
+
+      function setCheckedIn(val) {
+        isCheckedIn = val;
+        if (val) {
+          checkinBtn.className = 'w-full min-h-[48px] px-md rounded-md bg-success text-on-success font-label text-label-lg flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+          checkinIcon.textContent = 'check_circle';
+          checkinLabel.textContent = 'تم الوصول 10:42 ص';
+          gpsAddressBox.classList.remove('hidden');
+        } else {
+          checkinBtn.className = 'w-full min-h-[48px] px-md rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+          checkinIcon.textContent = 'my_location';
+          checkinLabel.textContent = 'تسجيل الوصول';
+          gpsAddressBox.classList.add('hidden');
+        }
+      }
+
+      checkinBtn.addEventListener('click', function () {
+        setCheckedIn(!isCheckedIn);
+      });
+
+      document.querySelectorAll('.outcome-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          document.querySelectorAll('.outcome-chip').forEach(function (c) {
+            var active = c === chip;
+            c.className = active
+              ? 'outcome-chip min-h-[44px] px-xs rounded bg-primary-soft text-on-primary-soft border border-primary/30 font-label text-label-sm text-center'
+              : 'outcome-chip min-h-[44px] px-xs rounded bg-surface text-on-surface border border-outline hover:bg-surface-hover font-label text-label-sm text-center';
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-state-pill]').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var st = pill.getAttribute('data-state-pill');
+          document.querySelectorAll('[data-state-pill]').forEach(function (p) {
+            var active = p === pill;
+            p.classList.toggle('bg-primary-soft', active);
+            p.classList.toggle('text-on-primary-soft', active);
+            p.classList.toggle('border-primary/20', active);
+            p.classList.toggle('bg-surface', !active);
+            p.classList.toggle('text-on-surface-secondary', !active);
+            p.classList.toggle('border-outline', !active);
+          });
+
+          gpsDeniedBox.classList.add('hidden');
+          offlineBanner.classList.add('hidden');
+          saveVisitBtn.disabled = false;
+          saveVisitLabel.textContent = 'حفظ الزيارة';
+
+          if (st === 'checked-in') {
+            setCheckedIn(true);
+          } else if (st === 'gps-denied') {
+            setCheckedIn(false);
+            gpsDeniedBox.classList.remove('hidden');
+          } else if (st === 'offline') {
+            setCheckedIn(true);
+            offlineBanner.classList.remove('hidden');
+          } else if (st === 'saving') {
+            setCheckedIn(true);
+            saveVisitBtn.disabled = true;
+            saveVisitLabel.textContent = 'جارٍ الحفظ...';
+          } else {
+            setCheckedIn(false);
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
