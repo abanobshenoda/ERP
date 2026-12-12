@@ -1,0 +1,27 @@
+{
+  "common": {
+    "appName": "BME ERP",
+    "description": "Internal ERP for BME Pharmaceutical Company",
+    "underConstruction": "Under Construction"
+  },
+  "nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "settings": "Settings"
+  },
+  "locale": {
+    "switchTo": "Switch to",
+    "arabic": "Arabic",
+    "english": "English",
+    "currentLanguage": "Current Language"
+  },
+  "demo": {
+    "title": "Demo Page",
+    "description": "This page demonstrates RTL/LTR support and locale switching",
+    "rtlActive": "RTL Active (Arabic)",
+    "ltrActive": "LTR Active (English)",
+    "direction": "Direction",
+    "currentLocale": "Current Locale"
+  }
+}

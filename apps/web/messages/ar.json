@@ -1,0 +1,27 @@
+{
+  "common": {
+    "appName": "BME ERP",
+    "description": "نظام إدارة الموارد الداخلية لشركة BME للأدوية",
+    "underConstruction": "قيد الإنشاء"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "dashboard": "لوحة التحكم",
+    "users": "المستخدمون",
+    "settings": "الإعدادات"
+  },
+  "locale": {
+    "switchTo": "التبديل إلى",
+    "arabic": "العربية",
+    "english": "الإنجليزية",
+    "currentLanguage": "اللغة الحالية"
+  },
+  "demo": {
+    "title": "صفحة تجريبية",
+    "description": "هذه صفحة توضح دعم RTL/LTR وتغيير اللغة",
+    "rtlActive": "RTL مفعل (العربية)",
+    "ltrActive": "LTR مفعل (الإنجليزية)",
+    "direction": "الاتجاه",
+    "currentLocale": "اللغة الحالية"
+  }
+}
