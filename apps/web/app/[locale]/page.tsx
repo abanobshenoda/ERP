@@ -1,17 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { ArrowLeftRight, Globe, LayoutDashboard, Users, Settings } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, Badge, Button } from '@bme/ui';
 
 export default function DemoPage() {
   const t = useTranslations('demo');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
   const tLocale = useTranslations('locale');
+  const pathname = usePathname();
 
-  const isRTL = document.dir === 'rtl';
+  const isRTL = pathname.startsWith('/ar');
 
   return (
     <div className="space-y-8">
@@ -118,28 +119,5 @@ export default function DemoPage() {
         </Card>
       </section>
     </div>
-  );
-}
-
-function Badge({
-  children,
-  variant = 'default',
-  className,
-}: {
-  children: React.ReactNode;
-  variant?: 'default' | 'secondary' | 'outline';
-  className?: string;
-}) {
-  const variants = {
-    default: 'bg-primary text-primary-foreground',
-    secondary: 'bg-secondary text-secondary-foreground',
-    outline: 'border border-input bg-background',
-  };
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${variants[variant]} ${className || ''}`}
-    >
-      {children}
-    </span>
   );
 }

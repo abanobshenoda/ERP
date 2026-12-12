@@ -4,14 +4,14 @@ import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Globe } from 'lucide-react';
 import { locales, localeNames, localeFlags, type Locale } from '@/i18n';
-import { cn } from '@/lib/utils';
 import {
+  Button,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
+  cn,
+} from '@bme/ui';
 
 export function LocaleSwitcher() {
   const pathname = usePathname();

@@ -23,5 +23,86 @@
     "ltrActive": "LTR Active (English)",
     "direction": "Direction",
     "currentLocale": "Current Locale"
+  },
+  "design": {
+    "title": "Design System",
+    "description": "All UI components with their variants and states",
+    "buttons": {
+      "title": "Button",
+      "default": "Default",
+      "secondary": "Secondary",
+      "outline": "Outline",
+      "ghost": "Ghost",
+      "destructive": "Destructive",
+      "link": "Link",
+      "sm": "Small",
+      "lg": "Large",
+      "xl": "Extra Large",
+      "disabled": "Disabled",
+      "loading": "Loading",
+      "asChild": "As Child"
+    },
+    "inputs": {
+      "title": "Input"
+    },
+    "table": {
+      "title": "Table",
+      "headers": {
+        "id": "ID",
+        "name": "Name",
+        "category": "Category",
+        "stock": "Stock",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "footer": {
+        "showing": "Showing {count} rows"
+      }
+    },
+    "dialog": {
+      "title": "Dialog",
+      "open": "Open Dialog",
+      "description": "This is a dialog example with title, description, and actions.",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "select": {
+      "title": "Select",
+      "placeholder": "Select status..."
+    },
+    "tabs": {
+      "title": "Tabs",
+      "table": "Table View",
+      "cards": "Cards View",
+      "list": "List View",
+      "tableContent": "Table view content goes here",
+      "cardsContent": "Cards view content goes here",
+      "listContent": "List view content goes here"
+    },
+    "badges": {
+      "title": "Badge"
+    },
+    "toast": {
+      "title": "Toast"
+    },
+    "card": {
+      "title": "Card",
+      "example1": {
+        "title": "Product Card",
+        "description": "Basic product information card",
+        "content": "This card displays product details with a header, content, and footer actions."
+      },
+      "example2": {
+        "title": "Stats Card",
+        "description": "Statistics overview card",
+        "content": "This card shows key metrics and trends for dashboard views."
+      },
+      "example3": {
+        "title": "Action Card",
+        "description": "Card with primary action",
+        "content": "This card is designed for user actions like creating new records."
+      },
+      "action": "View Details"
+    }
   }
 }
